@@ -14,3 +14,6 @@ A web-based campus system for facility reservations, lost and found items and an
 2. Check the connection settings in config/database.php.
 3. Run setup.php once to create demo accounts, then delete it.
 4. Open index.php in your local PHP server.
+
+## Built With
+PHP, MySQL, Bootstrap, HTML, CSS and JavaScript.
