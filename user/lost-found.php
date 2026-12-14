@@ -72,6 +72,7 @@ if ($view === 'found'):
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Claim: <span id="clName"></span></h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="claim">
         <input type="hidden" name="item_id" id="clId">
         <div class="modal-body">
@@ -132,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="muted-sm mb-3"><i class="bi bi-calendar me-1"></i>Lost on <?= fmt_date($i['date_found']) ?></div>
       <?php if ($i['description']): ?><div class="muted-sm mb-3"><?= e(mb_substr($i['description'], 0, 90)) ?></div><?php endif; ?>
       <form method="post" action="../actions/lost-found.php" class="mt-auto" data-confirm="Remove this lost report?">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="delete_own"><input type="hidden" name="id" value="<?= $i['id'] ?>">
         <button class="btn btn-ghost btn-sm w-100"><i class="bi bi-trash me-1"></i>Remove Report</button>
       </form>
