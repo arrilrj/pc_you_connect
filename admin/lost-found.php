@@ -147,11 +147,12 @@ require_once '../includes/header.php';
                 <button class="act-quiet" data-edit-item data-id="<?= $i['id'] ?>" data-name="<?= e($i['item_name']) ?>"
                   data-cat="<?= e($i['category']) ?>" data-desc="<?= e((string)$i['description']) ?>"
                   data-loc="<?= e($i['location_found']) ?>" data-date="<?= e($i['date_found']) ?>"
-                  data-status="<?= e($i['status']) ?>" data-claimed="<?= e((string)$i['claimed_by']) ?>"
+                  data-status="<?= e($i['status']) ?>" data-type="<?= e($i['report_type']) ?>" data-claimed="<?= e((string)$i['claimed_by']) ?>"
                   data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit"><i class="bi bi-pencil"></i></button>
                 <form method="post" action="../actions/lost-found.php" class="d-inline"
                   data-confirm="Delete '<?= e($i['item_name']) ?>'? This action cannot be undone."
                   data-confirm-ok="Delete Item">
+                  <?= csrf_field() ?>
                   <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $i['id'] ?>">
                   <button class="act-quiet danger" title="Delete"><i class="bi bi-trash"></i></button>
                 </form>
@@ -180,6 +181,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Add Item</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="add">
         <div class="modal-body">
           <div class="row g-3">
@@ -214,6 +216,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Edit Item</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data" id="editItemForm">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="update">
         <input type="hidden" name="id" value="">
         <div class="modal-body">
@@ -276,6 +279,11 @@ document.addEventListener('DOMContentLoaded', () => {
     f.location_found.value = b.dataset.loc || '';
     f.date_found.value = b.dataset.date || '';
     f.status.value = b.dataset.status;
+    [...f.status.options].forEach(option => {
+      option.hidden = b.dataset.type === 'lost'
+        ? !['searching', 'reunited'].includes(option.value)
+        : !['unclaimed', 'claimed', 'turned_in'].includes(option.value);
+    });
     f.claimed_by.value = b.dataset.claimed || '';
   }));
   document.querySelectorAll('[data-view-item]').forEach(b => b.addEventListener('click', () => {
