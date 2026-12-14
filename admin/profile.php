@@ -37,6 +37,7 @@ require_once '../includes/header.php';
     <div class="card p-4">
       <h6 class="card-title mb-3">Change Password</h6>
       <form method="post">
+        <?= csrf_field() ?>
         <input type="hidden" name="form" value="password">
         <div class="row g-3">
           <div class="col-md-4"><label class="form-label">Current Password</label><input type="password" class="form-control" name="current_password" required></div>
