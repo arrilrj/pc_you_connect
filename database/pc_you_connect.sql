@@ -236,3 +236,27 @@ INSERT INTO `lost_found_items` (`id`, `reporter_id`, `report_type`, `item_name`,
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `notifications`
+--
+
+CREATE TABLE `notifications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `type` enum('reservation','lost_found','announcement','system') NOT NULL DEFAULT 'system',
+  `title` varchar(160) NOT NULL,
+  `message` text DEFAULT NULL,
+  `link` varchar(255) DEFAULT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `notifications`
+--
+
+INSERT INTO `notifications` (`id`, `user_id`, `type`, `title`, `message`, `link`, `is_read`, `created_at`) VALUES
+(1, 2, 'reservation', 'Reservation Approved', 'Your reservation for the 7th Floor Conference Room has been approved.', NULL, 1, '2026-10-08 07:33:29');
+
+-- --------------------------------------------------------
+
