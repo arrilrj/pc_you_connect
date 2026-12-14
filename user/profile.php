@@ -59,6 +59,7 @@ require_once '../includes/header.php';
     <div class="card p-4">
       <h6 class="card-title mb-3">Account Information</h6>
       <form method="post">
+        <?= csrf_field() ?>
         <input type="hidden" name="form" value="profile">
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label">First Name</label>
@@ -74,6 +75,7 @@ require_once '../includes/header.php';
     <div class="card p-4">
       <h6 class="card-title mb-3">Change Password</h6>
       <form method="post">
+        <?= csrf_field() ?>
         <input type="hidden" name="form" value="password">
         <div class="row g-3">
           <div class="col-md-4"><label class="form-label">Current Password</label>
