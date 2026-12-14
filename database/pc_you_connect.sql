@@ -260,3 +260,26 @@ INSERT INTO `notifications` (`id`, `user_id`, `type`, `title`, `message`, `link`
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `reservation_status_history`
+--
+
+CREATE TABLE `reservation_status_history` (
+  `id` int(11) NOT NULL,
+  `reservation_id` int(11) NOT NULL,
+  `status` varchar(30) NOT NULL,
+  `remarks` varchar(255) DEFAULT NULL,
+  `changed_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `reservation_status_history`
+--
+
+INSERT INTO `reservation_status_history` (`id`, `reservation_id`, `status`, `remarks`, `changed_by`, `created_at`) VALUES
+(1, 1, 'pending', 'Reservation submitted', 2, '2026-10-08 07:33:29'),
+(2, 1, 'approved', 'Approved by admin', 1, '2026-10-08 07:33:29');
+
+-- --------------------------------------------------------
+
