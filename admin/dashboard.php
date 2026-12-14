@@ -106,3 +106,137 @@ require_once '../includes/header.php';
     </div>
   </div>
 
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="sec-head">
+          <h6 class="sec-title"><i class="bi bi-calendar-week"></i>Facility &amp; Reservation Activity</h6>
+          <a class="btn btn-ghost btn-sm" href="reservations.php">View All</a>
+        </div>
+        <div class="mini-stats">
+          <span class="mini-stat"><b><?= $todayCount ?></b> today</span>
+          <span class="mini-stat"><b><?= $upcomingCount ?></b> upcoming</span>
+          <span class="mini-stat"><b><?= $util ?>%</b> facilities in use today</span>
+        </div>
+        <div class="ops-label">Today</div>
+        <div class="list-body pt-0">
+          <?php if (!$resToday): ?>
+            <div class="empty-sm"><i class="bi bi-calendar-x"></i>No facility activities scheduled today.</div>
+          <?php else: foreach ($resToday as $r): ?>
+            <div class="d-flex align-items-center gap-3 row-sep">
+              <span class="item-thumb"><i class="bi bi-door-open"></i></span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><?= e($r['facility']) ?></div>
+                <div class="muted-sm"><?= e($r['requester']) ?> · <?= fmt_time12($r['start_time']) ?> – <?= fmt_time12($r['end_time']) ?></div>
+              </div>
+              <?= badge('approved') ?>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+        <div class="ops-label">Upcoming</div>
+        <div class="list-body pt-0">
+          <?php if (!$resUpcoming): ?>
+            <div class="empty-sm"><i class="bi bi-calendar-plus"></i>No upcoming reservations yet.</div>
+          <?php else: foreach ($resUpcoming as $r): ?>
+            <div class="d-flex align-items-center gap-3 row-sep">
+              <span class="item-thumb"><i class="bi bi-clock-history"></i></span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><?= e($r['facility']) ?></div>
+                <div class="muted-sm"><?= e($r['requester']) ?> · <?= fmt_date($r['res_date']) ?> · <?= fmt_time12($r['start_time']) ?></div>
+              </div>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="sec-head">
+          <h6 class="sec-title"><i class="bi bi-search"></i>Lost &amp; Found Activity</h6>
+          <a class="btn btn-ghost btn-sm" href="claims.php">Review Claims</a>
+        </div>
+        <div class="mini-stats">
+          <span class="mini-stat"><b><?= $statUncl ?></b> unclaimed</span>
+          <span class="mini-stat"><b><?= $lostOpen ?></b> lost reports open</span>
+          <span class="mini-stat"><b><?= $pendClm ?></b> claims to verify</span>
+        </div>
+        <div class="ops-label">Recent Lost Reports</div>
+        <div class="list-body pt-0">
+          <?php if (!$lostRecent): ?>
+            <div class="empty-sm"><i class="bi bi-emoji-smile"></i>No open lost reports — good news.</div>
+          <?php else: foreach ($lostRecent as $i): ?>
+            <div class="d-flex align-items-center gap-3 row-sep">
+              <span class="item-thumb <?= lf_tint($i['category']) ?>"><i class="bi <?= lf_icon($i['category'], $i['item_name']) ?>"></i></span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><?= e($i['item_name']) ?></div>
+                <div class="muted-sm"><?= e($i['location_found']) ?> · <?= time_ago($i['created_at']) ?></div>
+              </div>
+              <?= badge($i['status']) ?>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+        <div class="ops-label">Unclaimed Found Items</div>
+        <div class="list-body pt-0">
+          <?php if (!$unclItems): ?>
+            <div class="empty-sm"><i class="bi bi-inbox"></i>Nothing waiting to be claimed.</div>
+          <?php else: foreach ($unclItems as $i): ?>
+            <div class="d-flex align-items-center gap-3 row-sep">
+              <span class="item-thumb <?= lf_tint($i['category']) ?>"><i class="bi <?= lf_icon($i['category'], $i['item_name']) ?>"></i></span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><?= e($i['item_name']) ?></div>
+                <div class="muted-sm"><?= e($i['location_found']) ?> · <?= time_ago($i['created_at']) ?></div>
+              </div>
+              <?= badge($i['status']) ?>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+        <div class="ops-label">Claims Awaiting Verification</div>
+        <div class="list-body pt-0">
+          <?php if (!$claimsRecent): ?>
+            <div class="empty-sm"><i class="bi bi-check2-circle"></i>No claims waiting for review.</div>
+          <?php else: foreach ($claimsRecent as $c): ?>
+            <div class="d-flex align-items-center gap-3 row-sep">
+              <span class="item-thumb"><i class="bi bi-hand-index-thumb"></i></span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold"><?= e($c['item_name']) ?></div>
+                <div class="muted-sm"><?= e($c['claimant']) ?> · <?= time_ago($c['created_at']) ?></div>
+              </div>
+              <a class="btn btn-outline-navy btn-sm" href="claims.php?status=pending">Verify</a>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">
+      <h6 class="sec-title"><i class="bi bi-megaphone"></i>Recent Announcements</h6>
+      <div class="d-flex gap-2">
+        <a class="btn btn-ghost btn-sm" href="announcements.php">Manage</a>
+        <a class="btn btn-navy btn-sm" href="announcements.php"><i class="bi bi-plus-lg"></i>Create</a>
+      </div>
+    </div>
+    <div class="list-body">
+      <?php if (!$anns): ?>
+        <div class="empty-sm"><i class="bi bi-megaphone"></i>No announcements published yet.</div>
+      <?php else: foreach ($anns as $a): ?>
+        <div class="d-flex gap-3 row-sep align-items-start">
+          <span class="stat-icon <?= ann_tint($a['category']) ?>" style="width:36px;height:36px;font-size:15px"><i class="bi <?= ann_icon($a['category']) ?>"></i></span>
+          <div class="flex-grow-1 overflow-hidden">
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+              <?= badge($a['category']) ?>
+              <span class="muted-sm"><?= time_ago($a['created_at']) ?> · by <?= e($a['author']) ?></span>
+            </div>
+            <div class="fw-semibold"><?= e($a['title']) ?></div>
+            <div class="muted-sm" style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden"><?= e(mb_substr(strip_tags($a['content']), 0, 120)) ?></div>
+          </div>
+          <a class="btn btn-ghost btn-sm d-none d-md-inline-flex" href="announcements.php">View</a>
+        </div>
+      <?php endforeach; endif; ?>
+    </div>
+  </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>
