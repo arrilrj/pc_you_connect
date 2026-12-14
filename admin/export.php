@@ -5,7 +5,7 @@ require_admin();
  $type = $_GET['type'] ?? '';
  $from = $_GET['from'] ?? date('Y-m-01');
  $to   = $_GET['to'] ?? date('Y-m-d');
-if (!strtotime($from) || !strtotime($to)) redirect('reports.php');
+if (!is_string($from) || !is_string($to) || !valid_date($from) || !valid_date($to) || $from > $to) redirect('reports.php');
  $mk = fn(string $col) => "$col >= ? AND $col < DATE_ADD(?, INTERVAL 1 DAY)";
 
  $defs = [
@@ -32,9 +32,17 @@ if (!isset($defs[$type])) redirect('reports.php');
 header('Content-Type: text/csv; charset=utf-8');
 header("Content-Disposition: attachment; filename=\"{$filename}_{$from}_to_{$to}.csv\"");
  $out = fopen('php://output', 'w');
+fwrite($out, "\xEF\xBB\xBF");
 fputcsv($out, $headers);
  $st = db()->prepare($sql);
  $st->execute([$from, $to]);
-while ($row = $st->fetch(PDO::FETCH_ASSOC)) fputcsv($out, $row);
+while ($row = $st->fetch(PDO::FETCH_ASSOC)) fputcsv($out, csv_safe_row($row));
 fclose($out);
 exit;
+
+function csv_safe_row(array $row): array {
+    return array_map(static function ($value) {
+        if (!is_string($value)) return $value;
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+    }, $row);
+}
