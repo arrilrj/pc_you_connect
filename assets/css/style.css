@@ -937,3 +937,219 @@ body.sb-collapsed .main-area {
   margin-bottom: 6px;
 }
 
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #dce4f0 url("../images/campus.jpg") center/cover no-repeat;
+}
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 28px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 1060;
+}
+.auth-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 20px;
+}
+.hero-title {
+  font-size: clamp(36px, 5.2vw, 60px);
+  font-weight: 800;
+  color: var(--navy);
+  margin: 0 0 18px;
+}
+.hero-sub {
+  font-size: clamp(16px, 1.9vw, 21px);
+  font-weight: 500;
+  color: #23324f;
+  max-width: 900px;
+  margin: 0 auto 40px;
+}
+.hero-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+.hero-features li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--navy-dark);
+}
+.hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex: none;
+}
+
+.login-modal {
+  max-width: 560px;
+}
+.login-modal .modal-content {
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(13, 31, 60, 0.35);
+}
+.login-modal .modal-body {
+  padding: 34px 42px 38px;
+}
+.modal-title-xl {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text);
+}
+.login-modal .form-label {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+}
+.login-modal .form-control {
+  height: 48px;
+  border-radius: 12px;
+  border-color: var(--input-border);
+  font-size: 15px;
+}
+.login-modal .input-icon .form-control {
+  padding-left: 46px;
+}
+.login-modal .input-icon > i {
+  left: 16px;
+  font-size: 16px;
+}
+.login-modal .btn {
+  border-radius: 12px;
+  padding: 0.72rem;
+  font-size: 15px;
+  font-weight: 600;
+}
+.login-modal .form-check-label {
+  font-size: 14px;
+}
+.input-icon {
+  position: relative;
+}
+.input-icon > i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 15px;
+}
+.input-icon .form-control {
+  padding-left: 42px;
+}
+.input-icon.with-eye .form-control {
+  padding-right: 44px;
+}
+.eye-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+.eye-btn:hover {
+  transform: scale(1.12);
+  color: var(--navy);
+}
+
+.modal-content {
+  border: none;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.modal-header {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+}
+.modal-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+body.auth-page {
+  position: relative;
+}
+body.auth-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.3) 45%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+.auth-header,
+.auth-hero {
+  position: relative;
+  z-index: 1;
+}
+
+.alert {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 0.75rem 1rem;
+}
+.alert-success {
+  background: #e6f6ef;
+  border-color: #c9ebda;
+  color: #17784f;
+}
+.alert-danger {
+  background: #fbeae9;
+  border-color: #f3d2d0;
+  color: #b03a36;
+}
+.alert-warning {
+  background: #fcf3e3;
+  border-color: #f3e1bd;
+  color: #9a6b1d;
+}
+.alert-info {
+  background: #e8f1fb;
+  border-color: #d3e3f5;
+  color: #2b5fa3;
+}
+.alert .btn-close {
+  padding: 0.5rem;
+}
+
