@@ -8,27 +8,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'create') {
         if (post('user_id') === '' || post('first_name') === '' || post('last_name') === '' || post('password') === '') {
             flash_set('All fields except email are required.', 'danger');
+        } elseif (!valid_enum(post('role', 'student'), USER_ROLES) || !valid_enum(post('status', 'active'), USER_STATUSES)) {
+            flash_set('Please select a valid role and account status.', 'danger');
+        } elseif (mb_strlen(post('password')) < 8) {
+            flash_set('Password must be at least 8 characters.', 'danger');
         } elseif (db_scalar('SELECT COUNT(*) FROM users WHERE user_id=?', [post('user_id')])) {
             flash_set('That User ID already exists.', 'danger');
         } else {
-            db()->prepare('INSERT INTO users (role,user_id,first_name,last_name,email,password) VALUES (?,?,?,?,?,?)')
+            db()->prepare('INSERT INTO users (role,user_id,first_name,last_name,email,password,status) VALUES (?,?,?,?,?,?,?)')
                ->execute([post('role', 'student'), post('user_id'), post('first_name'), post('last_name'),
-                          post('email') ?: null, password_hash(post('password'), PASSWORD_DEFAULT)]);
+                          post('email') ?: null, password_hash(post('password'), PASSWORD_DEFAULT), post('status', 'active')]);
             log_activity($u['id'], 'user_create', post('user_id'));
             flash_set('User created.');
         }
     } elseif ($act === 'update') {
         $id = (int)post('id');
+        $role = post('role');
+        $status = post('status');
+        $target = db()->prepare('SELECT id, role, status FROM users WHERE id=?');
+        $target->execute([$id]);
+        $existing = $target->fetch();
+        if (!$existing) { flash_set('User not found.', 'danger'); redirect('users.php'); }
+        if (!valid_enum($role, USER_ROLES) || !valid_enum($status, USER_STATUSES)) {
+            flash_set('Please select a valid role and account status.', 'danger'); redirect('users.php');
+        }
+        if ((int)$existing['id'] === (int)$u['id'] && ($role !== $existing['role'] || $status !== $existing['status'])) {
+            flash_set('You cannot change your own role or account status.', 'danger'); redirect('users.php');
+        }
+        if ($existing['role'] === 'admin' && $existing['status'] === 'active' &&
+            ($role !== 'admin' || $status !== 'active') &&
+            (int)db_scalar("SELECT COUNT(*) FROM users WHERE role='admin' AND status='active'") <= 1) {
+            flash_set('You cannot demote or deactivate the last active administrator.', 'danger'); redirect('users.php');
+        }
+        if (post('password') !== '' && mb_strlen(post('password')) < 8) {
+            flash_set('Password must be at least 8 characters.', 'danger'); redirect('users.php');
+        }
         $sql = 'UPDATE users SET role=?, first_name=?, last_name=?, email=?, status=?';
-        $p = [post('role', 'student'), post('first_name'), post('last_name'), post('email') ?: null, post('status', 'active')];
+        $p = [$role, post('first_name'), post('last_name'), post('email') ?: null, $status];
         if (post('password') !== '') { $sql .= ', password=?'; $p[] = password_hash(post('password'), PASSWORD_DEFAULT); }
         $sql .= ' WHERE id=?'; $p[] = $id;
         db()->prepare($sql)->execute($p);
-        log_activity($u['id'], 'user_update', post('user_id'));
+        log_activity($u['id'], 'user_update', (string)$id);
         flash_set('User updated.');
     } elseif ($act === 'toggle') {
         $id = (int)post('id');
         if ($id === $u['id']) flash_set('You cannot deactivate your own account.', 'danger');
+        elseif (db_scalar("SELECT COUNT(*) FROM users WHERE id=? AND role='admin' AND status='active'", [$id]) &&
+            (int)db_scalar("SELECT COUNT(*) FROM users WHERE role='admin' AND status='active'") <= 1) {
+            flash_set('You cannot deactivate the last active administrator.', 'danger');
+        }
         else {
             db()->prepare("UPDATE users SET status=IF(status='active','inactive','active') WHERE id=?")->execute([$id]);
             flash_set('User status changed.');
@@ -36,6 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($act === 'delete') {
         $id = (int)post('id');
         if ($id === $u['id']) flash_set('You cannot delete your own account.', 'danger');
+        elseif (db_scalar("SELECT COUNT(*) FROM users WHERE id=? AND role='admin' AND status='active'", [$id]) &&
+            (int)db_scalar("SELECT COUNT(*) FROM users WHERE role='admin' AND status='active'") <= 1) {
+            flash_set('You cannot delete the last active administrator.', 'danger');
+        }
         else {
             try {
                 db()->prepare('DELETE FROM users WHERE id=?')->execute([$id]);
@@ -88,9 +120,11 @@ require_once '../includes/header.php';
             data-role="<?= e($usr['role']) ?>" data-status="<?= e($usr['status']) ?>"
             data-bs-toggle="modal" data-bs-target="#userModal" title="Edit"><i class="bi bi-pencil"></i></button>
           <?php if ($usr['id'] !== $u['id']): ?>
-          <form method="post" class="d-inline"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= $usr['id'] ?>">
+          <form method="post" class="d-inline">
+        <?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= $usr['id'] ?>">
             <button class="btn-sm-icon" title="<?= $usr['status'] === 'active' ? 'Deactivate' : 'Activate' ?>"><i class="bi bi-power"></i></button></form>
           <form method="post" class="d-inline" data-confirm="Delete this user permanently?">
+        <?= csrf_field() ?>
             <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $usr['id'] ?>">
             <button class="btn-sm-icon danger" title="Delete"><i class="bi bi-trash"></i></button></form>
           <?php endif; ?>
@@ -106,6 +140,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title" id="userModalTitle">Add User</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" id="userForm">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="create" id="userAction">
         <input type="hidden" name="id" value="" id="userId">
         <div class="modal-body">
@@ -141,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userAction.value = 'update';
     userId.value = b.dataset.id;
     userForm.user_id.value = b.dataset.uid;
+    userForm.user_id.readOnly = true;
     userForm.first_name.value = b.dataset.fn;
     userForm.last_name.value = b.dataset.ln;
     userForm.email.value = b.dataset.em || '';
@@ -155,6 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userModalTitle.textContent = 'Add User';
     userAction.value = 'create';
     userForm.reset();
+    userForm.user_id.readOnly = false;
     userPw.setAttribute('required', '');
     pwLabel.textContent = 'Password *';
     pwHint.hidden = true;
