@@ -19,20 +19,19 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.dataset.counted = '1';
       const id = btn.getAttribute('data-id');
       try {
-        await fetch(window.BASE_URL + '/actions/announcements.php', {
+        const response = await fetch(window.BASE_URL + '/actions/announcements.php', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRF-Token': window.CSRF_TOKEN
+          },
           body: 'action=increment_views&id=' + encodeURIComponent(id)
         });
+        const result = await response.json();
         const c = document.querySelector('[data-views="' + id + '"]');
-        if (c) c.textContent = (parseInt(c.textContent || '0', 10) + 1);
+        if (c && Number.isInteger(result.views)) c.textContent = result.views;
       } catch (e) { /* offline-safe */ }
     }
-  }));
-
-  // ---- Delete confirmations ----
-  document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
-    if (!confirm(f.getAttribute('data-confirm') || 'Are you sure?')) e.preventDefault();
   }));
 
   // ---- Auto-dismiss flash alerts after 5s ----
