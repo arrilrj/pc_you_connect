@@ -3,9 +3,25 @@ require_once __DIR__ . '/../includes/admin_auth.php';
  $action = $_POST['action'] ?? '';
 
 if ($action === 'increment_views') {
+    $user = require_login();
+    header('Content-Type: application/json; charset=utf-8');
     $id = (int)($_POST['id'] ?? 0);
-    if ($id > 0) db()->prepare("UPDATE announcements SET views=views+1 WHERE id=? AND status='published'")->execute([$id]);
-    http_response_code(204);
+    $counted = false;
+    $views = 0;
+    if (($user['role'] ?? '') !== 'admin' && $id > 0) {
+        $st = db()->prepare("SELECT views FROM announcements WHERE id=? AND status='published'");
+        $st->execute([$id]);
+        $announcement = $st->fetch();
+        if ($announcement) {
+            $views = (int)$announcement['views'];
+            $insert = db()->prepare('INSERT IGNORE INTO announcement_views (announcement_id,user_id) VALUES (?,?)');
+            $insert->execute([$id, $user['id']]);
+            $counted = $insert->rowCount() === 1;
+            if ($counted) db()->prepare("UPDATE announcements SET views=views+1 WHERE id=? AND status='published'")->execute([$id]);
+            $views = (int)db_scalar("SELECT views FROM announcements WHERE id=? AND status='published'", [$id]);
+        }
+    }
+    echo json_encode(['counted' => $counted, 'views' => $views]);
     exit;
 }
 
@@ -23,10 +39,12 @@ if ($action === 'add') {
     $cat = in_array(post('category'), $catList, true) ? post('category') : 'facilities';
     $prio = in_array(post('priority'), $prioList, true) ? post('priority') : 'normal';
     $ev = post('event_date');
-    $ev = $ev && strtotime($ev) ? date('Y-m-d', strtotime($ev)) : null;
+    if ($ev !== '' && !valid_date($ev)) { flash_set('Please provide a valid event date.', 'danger'); redirect($back); }
+    $ev = $ev ?: null;
     if ($title === '' || $content === '') { flash_set('Title and content are required.', 'danger'); redirect($back); }
     $img = upload_image($_FILES['image'] ?? null);
-    $status = post('status') === 'archived' ? 'archived' : 'published';
+    $status = post('status', 'published');
+    if (!valid_enum($status, ANNOUNCEMENT_STATUSES)) { flash_set('Please select a valid announcement status.', 'danger'); redirect($back); }
     db()->prepare('INSERT INTO announcements (author_id,author_label,title,content,category,event_date,priority,status,image) VALUES (?,?,?,?,?,?,?,?,?)')
        ->execute([$u['id'], 'Admin Office', $title, $content, $cat, $ev, $prio, $status, $img]);
     if ($status === 'published') {
@@ -48,10 +66,14 @@ if ($action === 'update') {
     $cat = in_array(post('category'), $catList, true) ? post('category') : 'facilities';
     $prio = in_array(post('priority'), $prioList, true) ? post('priority') : 'normal';
     $ev = post('event_date');
-    $ev = $ev && strtotime($ev) ? date('Y-m-d', strtotime($ev)) : null;
+    if (post('title') === '' || post('content') === '') { flash_set('Title and content are required.', 'danger'); redirect($back); }
+    if ($ev !== '' && !valid_date($ev)) { flash_set('Please provide a valid event date.', 'danger'); redirect($back); }
+    $ev = $ev ?: null;
+    $status = post('status', 'published');
+    if (!valid_enum($status, ANNOUNCEMENT_STATUSES)) { flash_set('Please select a valid announcement status.', 'danger'); redirect($back); }
     $img = upload_image($_FILES['image'] ?? null, $a['image']);
     db()->prepare('UPDATE announcements SET title=?, content=?, category=?, event_date=?, priority=?, status=?, image=? WHERE id=?')
-       ->execute([post('title'), post('content'), $cat, $ev, $prio, post('status', 'published'), $img, $id]);
+       ->execute([post('title'), post('content'), $cat, $ev, $prio, $status, $img, $id]);
     log_activity((int)$u['id'], 'ann_update', '#' . $id);
     flash_set('Announcement updated.');
     redirect($back);
