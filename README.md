@@ -17,3 +17,6 @@ A web-based campus system for facility reservations, lost and found items and an
 
 ## Built With
 PHP, MySQL, Bootstrap, HTML, CSS and JavaScript.
+
+## Author
+Arril Ricajane O. Carlos
