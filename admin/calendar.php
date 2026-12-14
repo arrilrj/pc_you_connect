@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/admin_auth.php';
  $u = require_admin();
+ auto_complete_past_reservations();
  $page_title = 'Schedule';
 
  $facilities = db()->query('SELECT id, name FROM facilities ORDER BY name')->fetchAll();
@@ -56,6 +57,7 @@ require_once '../includes/header.php';
   </div>
 </div>
 
+<script src="../assets/js/calendar.js?v=10"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   initBookingCalendar('adminCal', { facilitySelect: 'facFilter', dayBox: 'dayBox' });
