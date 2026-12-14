@@ -171,3 +171,33 @@ INSERT INTO `facilities` (`id`, `name`, `description`, `location`, `status`, `im
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `facility_reservations`
+--
+
+CREATE TABLE `facility_reservations` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `facility_id` int(11) NOT NULL,
+  `purpose` varchar(160) NOT NULL,
+  `res_date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `notes` text DEFAULT NULL,
+  `attachments` text DEFAULT NULL,
+  `status` enum('pending','approved','rejected','cancelled','completed') NOT NULL DEFAULT 'pending',
+  `remarks` varchar(255) DEFAULT NULL,
+  `decided_by` int(11) DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `facility_reservations`
+--
+
+INSERT INTO `facility_reservations` (`id`, `user_id`, `facility_id`, `purpose`, `res_date`, `start_time`, `end_time`, `notes`, `attachments`, `status`, `remarks`, `decided_by`, `decided_at`, `created_at`) VALUES
+(1, 2, 5, 'Student Council General Assembly', '2026-10-22', '09:00:00', '12:00:00', NULL, NULL, 'approved', NULL, 1, '2026-10-08 15:33:29', '2026-10-08 07:33:29');
+
+-- --------------------------------------------------------
+
