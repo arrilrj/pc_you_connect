@@ -96,6 +96,7 @@ require_once '../includes/header.php';
                 data-confirm-title="<?= $archiving ? 'Archive announcement?' : 'Publish announcement?' ?>"
                 data-confirm-ok="<?= $archiving ? 'Archive' : 'Publish' ?>"
                 data-confirm-variant="neutral">
+                <?= csrf_field() ?>
                 <input type="hidden" name="action" value="toggle_status"><input type="hidden" name="id" value="<?= $a['id'] ?>">
                 <button class="act-quiet" title="<?= $archiving ? 'Archive' : 'Publish' ?>">
                   <i class="bi <?= $archiving ? 'bi-archive' : 'bi-upload' ?>"></i></button>
@@ -103,6 +104,7 @@ require_once '../includes/header.php';
               <form method="post" action="../actions/announcements.php" class="d-inline"
                 data-confirm="Delete '<?= e($a['title']) ?>'? This announcement will be permanently removed from the system."
                 data-confirm-ok="Delete Announcement">
+                <?= csrf_field() ?>
                 <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $a['id'] ?>">
                 <button class="act-quiet danger" title="Delete"><i class="bi bi-trash"></i></button>
               </form>
@@ -122,6 +124,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Add Announcement</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/announcements.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="add">
         <div class="modal-body">
           <ul class="nav nav-tabs mb-3">
@@ -179,6 +182,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Edit Announcement</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/announcements.php" enctype="multipart/form-data" id="editAnnForm">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="update">
         <input type="hidden" name="id" value="">
         <div class="modal-body">
@@ -220,11 +224,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const c = document.getElementById('anCat').value;
     const d = document.getElementById('anDate').value;
     const body = document.getElementById('anContent').value || 'Nothing to preview yet.';
-    document.getElementById('pvMeta').innerHTML =
-      '<span class="badge badge-soft ' + (BC[c] || 'soft-secondary') + '">' + (BL[c] || c) + '</span> just now · by Admin Office' +
-      (d ? ' · <i class="bi bi-calendar-event"></i> ' + d : '');
+    const meta = document.getElementById('pvMeta');
+    meta.replaceChildren();
+    const category = document.createElement('span');
+    category.className = 'badge badge-soft ' + (BC[c] || 'soft-secondary');
+    category.textContent = BL[c] || 'Other';
+    meta.append(category, document.createTextNode(' just now · by Admin Office'));
+    if (d) {
+      const calendarIcon = document.createElement('i');
+      calendarIcon.className = 'bi bi-calendar-event';
+      meta.append(document.createTextNode(' · '), calendarIcon, document.createTextNode(' ' + d));
+    }
     document.getElementById('pvTitle').textContent = t;
-    document.getElementById('pvBody').innerHTML = body.split(/\r?\n/).map(esc => esc).map(x => x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('<br>');
+    const bodyPreview = document.getElementById('pvBody');
+    bodyPreview.textContent = body;
+    bodyPreview.style.whiteSpace = 'pre-wrap';
   };
   ['anTitle','anCat','anDate','anContent'].forEach(id => document.getElementById(id).addEventListener('input', syncPreview));
   document.getElementById('previewTabBtn').addEventListener('click', syncPreview);
