@@ -6,6 +6,11 @@ require_once '../includes/auth.php';
  $facility = $st->fetch();
 if (!$facility) { flash_set('Facility not found.', 'danger'); redirect('facilities.php'); }
  $page_title = $facility['name'];
+ $today = date('Y-m-d');
+ $isUnavailableNow = $facility['status'] === 'unavailable' && (
+    !$facility['unavailable_start_date'] || !$facility['unavailable_end_date'] ||
+    ($facility['unavailable_start_date'] <= $today && $facility['unavailable_end_date'] >= $today)
+ );
 
  $up = db()->prepare("SELECT r.res_date, r.start_time, r.end_time FROM facility_reservations r WHERE r.facility_id=? AND r.status='approved' AND CONCAT(r.res_date,' ',r.end_time) >= NOW() ORDER BY r.res_date, r.start_time LIMIT 10");
  $up->execute([$id]); $upcoming = $up->fetchAll();
@@ -17,7 +22,7 @@ require_once '../includes/header.php';
   <div><h1 class="page-title"><?= e($facility['name']) ?></h1><p class="page-sub">Facility details and availability.</p></div>
   <div class="d-flex gap-2">
     <a class="btn btn-ghost" href="facilities.php">Back</a>
-    <?php if ($facility['status'] === 'available'): ?>
+    <?php if ($facility['status'] === 'available' || ($facility['status'] === 'unavailable' && !$isUnavailableNow)): ?>
       <a class="btn btn-navy" href="reserve.php?facility_id=<?= $id ?>"><i class="bi bi-calendar-plus me-1"></i>Reserve</a>
     <?php endif; ?>
   </div>
@@ -31,10 +36,13 @@ require_once '../includes/header.php';
       <?php endif; ?>
       <div class="d-flex align-items-center gap-3 mb-3">
         <span class="stat-icon icon-navy" style="width:52px;height:52px;font-size:24px"><i class="bi <?= facility_icon($facility) ?>"></i></span>
-        <div><?= badge($facility['status']) ?></div>
+        <div><?= badge($facility['status'] === 'unavailable' ? ($isUnavailableNow ? 'unavailable' : 'available') : $facility['status']) ?></div>
       </div>
       <p class="mb-3"><?= e($facility['description'] ?: 'No description provided.') ?></p>
       <div class="muted-sm"><i class="bi bi-geo-alt me-1"></i><strong class="text-body">Location:</strong> <?= e($facility['location']) ?></div>
+      <?php if ($facility['status'] === 'unavailable'): ?>
+        <div class="calendar-unavailable mt-3"><strong><?= $facility['unavailable_start_date'] && $facility['unavailable_end_date'] ? fmt_date($facility['unavailable_start_date']) . ' – ' . fmt_date($facility['unavailable_end_date']) : 'Unavailable until a date range is set' ?></strong><br><?= e($facility['unavailable_reason']) ?></div>
+      <?php endif; ?>
     </div>
   </div>
   <div class="col-lg-4">
