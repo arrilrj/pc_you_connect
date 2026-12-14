@@ -23,3 +23,8 @@ Arril Ricajane O. Carlos
 
 ## License
 MIT
+
+## Security
+- CSRF protection on all forms and requests
+- Login throttling and secure remember-me tokens
+- Input validation on reports, exports and user accounts
