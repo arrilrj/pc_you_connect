@@ -115,7 +115,6 @@ CREATE TABLE `announcements` (
 INSERT INTO `announcements` (`id`, `author_id`, `author_label`, `title`, `content`, `category`, `event_date`, `priority`, `status`, `views`, `image`, `created_at`, `updated_at`) VALUES
 (2, NULL, 'Student Affairs', 'Claim Period for Found Items Ends This Friday', 'All unclaimed items currently held at the Student Affairs Office will only be kept until Friday. Please bring a valid school ID and proof of ownership to claim your item.', 'lost_found', NULL, 'normal', 'published', 99, NULL, '2026-10-08 02:21:13', '2026-10-08 12:04:42'),
 (3, NULL, 'Facilities Office', '7th Floor Conference Room Closed for Maintenance (Oct 12–14)', 'The 7th Floor Conference Room is temporarily closed for maintenance from October 12 to 14. Reservations resume October 15.', 'facilities', NULL, 'normal', 'published', 76, NULL, '2026-10-07 07:21:13', '2026-10-08 08:52:13'),
-(5, NULL, 'Student Affairs', 'Claim Period for Found Items Ends This Friday', 'All unclaimed items currently held at the Student Affairs Office will only be kept until Friday. Please bring a valid school ID and proof of ownership to claim your item.', 'lost_found', NULL, 'normal', 'published', 54, NULL, '2026-10-06 07:21:13', '2026-10-08 08:52:13'),
 (6, NULL, 'Facilities Office', 'Gymnasium Reservations Now Open for Intramurals 2026', 'Team captains may now book the Gymnasium for Intramurals practice sessions. Slots are limited to two hours per team per week and can be reserved through the campus portal. Bring your approval letter on the first session.', 'facilities', '2026-10-18', 'high', 'published', 87, NULL, '2026-10-08 09:11:43', '2026-10-08 12:11:43'),
 (7, NULL, 'Student Affairs', 'Found: Set of Keys Near the AVR', 'A keychain with three keys and a lanyard was found outside the Audio Visual Room this morning. If it is yours, submit a claim with proof of ownership through the Lost and Found page of the portal.', 'lost_found', NULL, 'normal', 'published', 54, NULL, '2026-10-08 07:11:43', '2026-10-08 12:11:43'),
 (8, NULL, 'Facilities Office', 'AVR Projector Upgrade Completed', 'The Audio Visual Room now has a new laser projector and wireless presentation system. Reservations proceed as normal — no additional setup time is needed for presentations.', 'facilities', NULL, 'normal', 'published', 41, NULL, '2026-10-07 12:11:43', '2026-10-08 12:11:43'),
@@ -154,6 +153,9 @@ CREATE TABLE `facilities` (
   `description` text DEFAULT NULL,
   `location` varchar(150) DEFAULT NULL,
   `status` enum('available','maintenance','unavailable') NOT NULL DEFAULT 'available',
+  `unavailable_reason` text DEFAULT NULL,
+  `unavailable_start_date` date DEFAULT NULL,
+  `unavailable_end_date` date DEFAULT NULL,
   `image` varchar(255) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -490,6 +492,27 @@ ALTER TABLE `notifications`
 ALTER TABLE `reservation_status_history`
   ADD CONSTRAINT `reservation_status_history_ibfk_1` FOREIGN KEY (`reservation_id`) REFERENCES `facility_reservations` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `reservation_status_history_ibfk_2` FOREIGN KEY (`changed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS `announcement_views` (
+  `announcement_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `viewed_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`announcement_id`, `user_id`),
+  CONSTRAINT `announcement_views_ibfk_1` FOREIGN KEY (`announcement_id`) REFERENCES `announcements` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `announcement_views_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `login_throttle` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `device_id` char(32) NOT NULL,
+  `ip_address` varchar(45) NOT NULL,
+  `fail_count` int(11) NOT NULL DEFAULT 0,
+  `last_failed_at` int(11) NOT NULL DEFAULT 0,
+  `locked_until` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `device_id` (`device_id`),
+  KEY `ip_address_last_failed_at` (`ip_address`, `last_failed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
