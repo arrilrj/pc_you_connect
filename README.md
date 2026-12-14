@@ -31,3 +31,6 @@ MIT
 
 ## Facility Availability
 Admins can mark a facility unavailable with a reason and date range. Reservations are blocked during that period.
+
+## Database Updates
+Existing databases can apply database/migrations/2026-10-25_hardening.sql to add the new tables.
