@@ -201,3 +201,38 @@ INSERT INTO `facility_reservations` (`id`, `user_id`, `facility_id`, `purpose`, 
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `lost_found_items`
+--
+
+CREATE TABLE `lost_found_items` (
+  `id` int(11) NOT NULL,
+  `reporter_id` int(11) DEFAULT NULL,
+  `report_type` enum('found','lost') NOT NULL DEFAULT 'found',
+  `item_name` varchar(140) NOT NULL,
+  `category` enum('electronics','id_card','accessories','bags','keys','documents','clothing','books','other') NOT NULL DEFAULT 'other',
+  `description` text DEFAULT NULL,
+  `location_found` varchar(160) DEFAULT NULL,
+  `date_found` date NOT NULL,
+  `status` enum('unclaimed','claimed','turned_in','searching','reunited') NOT NULL DEFAULT 'unclaimed',
+  `claimed_by` varchar(140) DEFAULT NULL,
+  `image` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `lost_found_items`
+--
+
+INSERT INTO `lost_found_items` (`id`, `reporter_id`, `report_type`, `item_name`, `category`, `description`, `location_found`, `date_found`, `status`, `claimed_by`, `image`, `created_at`, `updated_at`) VALUES
+(1, NULL, 'found', 'Silver Watch', 'accessories', 'Silver analog wrist watch with leather strap.', 'Found near women\'s comfort room', '2026-10-08', 'unclaimed', NULL, NULL, '2026-10-08 04:21:13', '2026-10-08 07:21:13'),
+(2, NULL, 'found', 'Student ID Card', 'id_card', 'Student ID turned over to the office by a fellow student.', 'Found at NAB building hallway', '2026-10-06', 'unclaimed', NULL, NULL, '2026-10-06 07:21:13', '2026-10-08 07:21:13'),
+(3, NULL, 'found', 'Black Backpack', 'bags', 'Black backpack containing notebooks and a water bottle.', 'Left at JHS library', '2026-10-07', 'unclaimed', NULL, NULL, '2026-10-07 07:21:13', '2026-10-08 07:21:13'),
+(4, NULL, 'found', 'Samsung Phone', 'electronics', 'Black Samsung smartphone, locked, in a clear case.', 'Found at Room 311', '2026-10-08', 'unclaimed', NULL, NULL, '2026-10-08 03:21:13', '2026-10-08 07:21:13'),
+(5, NULL, 'found', 'Keychain with Keys', 'keys', 'Keychain with three keys and a carabiner.', 'Found near gymnasium entrance', '2026-10-08', 'claimed', NULL, NULL, '2026-10-08 02:21:13', '2026-10-08 07:21:13'),
+(6, NULL, 'found', 'Eyeglasses', 'accessories', 'Rectangular eyeglasses in a black hard case.', 'Left at Computer Laboratory 9', '2026-10-05', 'claimed', NULL, NULL, '2026-10-05 07:21:13', '2026-10-08 07:21:13'),
+(7, NULL, 'found', 'ATM Card', 'id_card', 'Bank ATM card. Turned in to the treasury office.', 'Found at treasury', '2026-10-08', 'turned_in', NULL, NULL, '2026-10-08 01:21:13', '2026-10-08 07:21:13');
+
+-- --------------------------------------------------------
+
