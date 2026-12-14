@@ -144,3 +144,30 @@ CREATE TABLE `claim_requests` (
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `facilities`
+--
+
+CREATE TABLE `facilities` (
+  `id` int(11) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `description` text DEFAULT NULL,
+  `location` varchar(150) DEFAULT NULL,
+  `status` enum('available','maintenance','unavailable') NOT NULL DEFAULT 'available',
+  `image` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `facilities`
+--
+
+INSERT INTO `facilities` (`id`, `name`, `description`, `location`, `status`, `image`, `created_at`) VALUES
+(1, 'Audio Visual Room (AVR)', 'Air-conditioned AVR for film screenings, seminars, talks, and student organization events.', 'Main Building, Ground Floor', 'available', 'facility-avr.png', '2026-10-08 07:21:13'),
+(2, 'Gymnasium', 'Indoor gymnasium for sports fests, assemblies, PE classes, and large campus events.', 'Sports Complex', 'available', 'facility-gym.png', '2026-10-08 07:21:13'),
+(3, 'Basketball Court (Elementary)', 'Covered basketball court for the Elementary Department. Open for PE classes and practice sessions.', 'Elementary Department Grounds', 'available', 'facility-court-elem.png', '2026-10-08 07:21:13'),
+(4, 'Basketball Court (JHS)', 'Covered basketball court for the Junior High School Department. Open for PE classes and practice sessions.', 'JHS Department Grounds', 'available', 'facility-court-jhs.png', '2026-10-08 07:21:13'),
+(5, '7th Floor Conference Room', 'Executive conference room for meetings, defenses, and official university gatherings.', 'Main Building, 7th Floor', 'available', 'facility-7th-floor.png', '2026-10-08 07:21:13');
+
+-- --------------------------------------------------------
+
