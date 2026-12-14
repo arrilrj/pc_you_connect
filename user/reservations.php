@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/auth.php';
  $u = require_login();
+ auto_complete_past_reservations();
  $page_title = 'My Reservations';
  $st = db()->prepare('SELECT r.*, f.name AS facility FROM facility_reservations r JOIN facilities f ON f.id=r.facility_id WHERE r.user_id=? ORDER BY r.res_date DESC, r.start_time DESC LIMIT 300');
  $st->execute([$u['id']]);
@@ -9,7 +10,7 @@ require_once '../includes/auth.php';
  $displayed = [];
 foreach ($all as $r) {
     $d = $r['status'];
-    if ($r['status'] === 'approved') $d = strtotime($r['res_date'] . ' ' . $r['end_time']) < time() ? 'completed' : 'upcoming';
+    if ($r['status'] === 'approved') $d = 'upcoming';
     $r['display'] = $d;
     $displayed[] = $r;
 }
@@ -54,6 +55,7 @@ require_once '../includes/header.php';
             <button class="btn-sm-icon" data-bs-toggle="modal" data-bs-target="#resDet<?= $r['id'] ?>" title="View details"><i class="bi bi-eye"></i></button>
             <?php if (in_array($r['status'], ['pending', 'approved']) && strtotime($r['res_date'] . ' ' . $r['end_time']) >= time()): ?>
             <form method="post" action="../actions/reservation.php" class="d-inline" data-confirm="Cancel this reservation?">
+        <?= csrf_field() ?>
               <input type="hidden" name="action" value="cancel"><input type="hidden" name="reservation_id" value="<?= $r['id'] ?>">
               <button class="btn-sm-icon danger" title="Cancel"><i class="bi bi-x-lg"></i></button>
             </form>
