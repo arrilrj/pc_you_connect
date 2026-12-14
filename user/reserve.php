@@ -2,7 +2,7 @@
 require_once '../includes/auth.php';
  $u = require_login();
  $page_title = 'Reserve a Facility';
- $facilities = db()->query("SELECT * FROM facilities WHERE status='available' ORDER BY name")->fetchAll();
+ $facilities = db()->query("SELECT * FROM facilities WHERE status IN ('available','unavailable') ORDER BY name")->fetchAll();
  $sel = (int)($_GET['facility_id'] ?? 0);
 
 require_once '../includes/sidebar.php';
@@ -16,7 +16,8 @@ require_once '../includes/header.php';
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="card p-4">
-      <form method="post" action="../actions/reservation.php" enctype="multipart/form-data">
+      <form id="reserveForm" method="post" action="../actions/reservation.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="create">
 
         <label class="form-label">Facility <span class="text-danger">*</span></label>
@@ -34,7 +35,8 @@ require_once '../includes/header.php';
         <div class="cal-card mb-3" style="padding:14px">
           <div id="reserveCal"></div>
         </div>
-        <input type="date" class="form-control mb-3" name="res_date" id="resDate" min="<?= date('Y-m-d') ?>" required aria-label="Or type a date">
+        <div class="muted-sm mb-3">The earliest bookable date is <?= e(fmt_date(reservation_min_date())) ?>.</div>
+        <input type="hidden" name="res_date" id="resDate">
 
         <div class="row g-3 mb-3">
           <div class="col-md-6"><label class="form-label">Start Time <span class="text-danger">*</span></label>
@@ -88,6 +90,7 @@ require_once '../includes/header.php';
         <h6 class="card-title mb-2">How it works</h6>
         <ol class="muted-sm ps-3 mb-0" style="line-height:2">
           <li>Pick a free (green) date on the calendar.</li>
+          <li>Reservations must be made at least <?= e(RESERVATION_MIN_LEAD_DAYS) ?> days before the event date.</li>
           <li>Set times outside the booked slots shown.</li>
           <li>Attach permits or letters if required.</li>
           <li>Admin approves — you get a notification.</li>
@@ -97,9 +100,17 @@ require_once '../includes/header.php';
   </div>
 </div>
 
+<script src="../assets/js/calendar.js?v=10"></script>
 <script>
 const facSel = document.getElementById('facSelect');
 const dateIn = document.getElementById('resDate');
+
+window.addEventListener('submit', e => {
+  if (e.target.id !== 'reserveForm' || dateIn.value) return;
+  e.preventDefault();
+  e.stopPropagation();
+  pcToast('Please pick a date on the calendar.', 'warning', 'Missing date');
+}, true);
 
 function updatePreview() {
   const opt = facSel.options[facSel.selectedIndex];
@@ -122,12 +133,17 @@ async function loadSlots() {
   try {
     const res = await fetch('../actions/reservation.php?action=slots&facility_id=' + facSel.value + '&date=' + dateIn.value);
     const data = await res.json();
-    if (!data.slots.length) {
+    if (data.unavailable) {
+      box.innerHTML = '<div class="calendar-unavailable"><strong><i class="bi bi-slash-circle me-1"></i>Unavailable for reservation</strong><br>' +
+        escapeAvailabilityText(data.unavailable.unavailable_reason || 'Unavailable until a date range is set') + '</div>';
+    } else if (!data.slots.length) {
       box.innerHTML = '<span class="slot-free"><i class="bi bi-check-circle-fill"></i>All time slots are free on this date</span>';
     } else {
-      box.innerHTML = data.slots.map(s =>
-        '<span class="slot-chip ' + (s.status === 'approved' ? 'approved' : 'pending') + '"><i class="bi bi-clock-fill"></i>' +
-        s.start + ' – ' + s.end + ' · ' + s.status + '</span>').join('') +
+      box.innerHTML = data.slots.map(s => {
+        const status = s.status === 'approved' ? 'approved' : 'pending';
+        return '<span class="slot-chip ' + status + '"><i class="bi bi-clock-fill"></i>' +
+          escapeAvailabilityText(s.start) + ' – ' + escapeAvailabilityText(s.end) + ' · ' + status + '</span>';
+      }).join('') +
         '<div class="muted-sm mt-1">Pick a time outside the slots above to avoid conflicts.</div>';
     }
   } catch (err) {
@@ -135,12 +151,13 @@ async function loadSlots() {
   }
 }
 
+function escapeAvailabilityText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
 facSel.addEventListener('change', () => { updatePreview(); loadSlots(); });
-dateIn.addEventListener('change', () => {
-  const d = new Date(dateIn.value + 'T00:00:00');
-  if (!isNaN(d)) calWidget.selectDay(dateIn.value);
-  loadSlots();
-});
 document.getElementById('startTime').addEventListener('change', () => {
   document.getElementById('endTime').min = document.getElementById('startTime').value;
 });
@@ -148,6 +165,13 @@ document.getElementById('startTime').addEventListener('change', () => {
 const calWidget = initBookingCalendar('reserveCal', {
   facilitySelect: 'facSelect',
   dayBox: 'calDayBox',
+  disableUnavailable: true,
+  minDate: <?= json_encode(reservation_min_date(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+  onSelectionInvalidated: () => {
+    dateIn.value = '';
+    loadSlots();
+    document.getElementById('calDayBox').innerHTML = '<div class="empty-sm"><i class="bi bi-calendar3"></i>Click a date to see its bookings.</div>';
+  },
   onSelect: (date) => { dateIn.value = date; loadSlots(); }
 });
 updatePreview();
