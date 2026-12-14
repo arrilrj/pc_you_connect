@@ -6,6 +6,12 @@ if (is_logged_in()) {
 }
  $_SESSION = [];
 if (ini_get('session.use_cookies')) { setcookie(session_name(), '', time() - 42000, '/'); }
-setcookie('pc_remember', '', time() - 3600, '/');
+setcookie('pc_remember', '', [
+    'expires' => time() - 3600,
+    'path' => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
 session_destroy();
 redirect('index.php');
