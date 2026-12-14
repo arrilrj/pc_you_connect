@@ -209,3 +209,88 @@ require_once '../includes/header.php';
   </div>
 </div>
 
+<div class="modal fade" id="editItemModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">Edit Item</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data" id="editItemForm">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="id" value="">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Item Name *</label><input class="form-control" name="item_name" required></div>
+            <div class="col-md-6"><label class="form-label">Category</label>
+              <select class="form-select" name="category">
+                <?php foreach (['electronics' => 'Electronics', 'id_card' => 'ID / Cards', 'accessories' => 'Accessories', 'bags' => 'Bags', 'keys' => 'Keys', 'clothing' => 'Clothing', 'documents' => 'Documents', 'books' => 'Books', 'other' => 'Other'] as $k => $v): ?>
+                  <option value="<?= $k ?>"><?= $v ?></option>
+                <?php endforeach; ?>
+              </select></div>
+            <div class="col-md-4"><label class="form-label">Location *</label><input class="form-control" name="location_found" required></div>
+            <div class="col-md-4"><label class="form-label">Date *</label><input type="date" class="form-control" name="date_found" required></div>
+            <div class="col-md-4"><label class="form-label">Status</label>
+              <select class="form-select" name="status">
+                <option value="unclaimed">Unclaimed</option><option value="claimed">Claimed</option>
+                <option value="turned_in">Turned In</option><option value="searching">Searching (lost)</option>
+                <option value="reunited">Reunited (lost)</option>
+              </select></div>
+            <div class="col-md-6"><label class="form-label">Claimed By</label><input class="form-control" name="claimed_by"></div>
+            <div class="col-md-6"><label class="form-label">Replace Photo</label><input type="file" class="form-control" name="image" accept=".jpg,.jpeg,.png,.webp,.gif">
+              <div class="muted-sm" style="font-size:11px">Leave blank to keep the current photo.</div></div>
+            <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="3"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-navy px-4">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="viewItemModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title" id="viName">Item</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2" id="viBadges"></div>
+        <p class="mb-2" id="viDesc"></p>
+        <div class="muted-sm"><i class="bi bi-geo-alt me-1"></i><span id="viLoc"></span></div>
+        <div class="muted-sm"><i class="bi bi-calendar me-1"></i><span id="viDate"></span></div>
+        <div class="muted-sm"><i class="bi bi-person me-1"></i>Claimed by: <span id="viClaimed"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const LABEL = {electronics:'Electronics',id_card:'ID / Cards',accessories:'Accessories',bags:'Bags',keys:'Keys',clothing:'Clothing',documents:'Documents',books:'Books',other:'Other'};
+  const STATUS = {unclaimed:['UNCLAIMED','soft-warning'],claimed:['CLAIMED','soft-success'],turned_in:['TURNED IN','soft-purple'],searching:['SEARCHING','soft-warning'],reunited:['REUNITED','soft-primary']};
+  document.querySelectorAll('[data-edit-item]').forEach(b => b.addEventListener('click', () => {
+    const f = document.getElementById('editItemForm');
+    f.id.value = b.dataset.id;
+    f.item_name.value = b.dataset.name;
+    f.category.value = b.dataset.cat;
+    f.description.value = b.dataset.desc || '';
+    f.location_found.value = b.dataset.loc || '';
+    f.date_found.value = b.dataset.date || '';
+    f.status.value = b.dataset.status;
+    f.claimed_by.value = b.dataset.claimed || '';
+  }));
+  document.querySelectorAll('[data-view-item]').forEach(b => b.addEventListener('click', () => {
+    viName.textContent = b.dataset.name;
+    viDesc.textContent = b.dataset.desc || 'No description provided.';
+    viLoc.textContent = b.dataset.loc || '—';
+    viDate.textContent = (b.dataset.type === 'lost' ? 'Lost on ' : 'Found on ') + (b.dataset.date || '—');
+    viClaimed.textContent = b.dataset.claimed || '—';
+    const st = STATUS[b.dataset.status] || ['—','soft-secondary'];
+    viBadges.innerHTML =
+      '<span class="badge badge-soft soft-secondary">' + (LABEL[b.dataset.cat] || 'Other') + '</span> ' +
+      (b.dataset.type === 'lost' ? '<span class="badge badge-soft soft-danger">LOST REPORT</span> ' : '') +
+      '<span class="badge badge-soft ' + st[1] + '">' + st[0] + '</span>';
+  }));
+});
+</script>
+
+<?php require_once '../includes/footer.php'; ?>
