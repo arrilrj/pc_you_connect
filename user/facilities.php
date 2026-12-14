@@ -4,12 +4,22 @@ require_once '../includes/auth.php';
  $page_title = 'Facilities';
  $q = get_str('q');
  $status = in_array(get_str('status'), ['available', 'maintenance', 'unavailable'], true) ? get_str('status') : '';
+ $today = date('Y-m-d');
 
  $sql = 'SELECT * FROM facilities WHERE 1=1'; $p = [];
 if ($q !== '')      { $sql .= ' AND (name LIKE ? OR location LIKE ? OR description LIKE ?)'; $p[] = "%$q%"; $p[] = "%$q%"; $p[] = "%$q%"; }
-if ($status !== '') { $sql .= ' AND status=?'; $p[] = $status; }
  $sql .= ' ORDER BY name';
  $st = db()->prepare($sql); $st->execute($p); $facilities = $st->fetchAll();
+if ($status !== '') {
+    $facilities = array_values(array_filter($facilities, static function ($facility) use ($status, $today) {
+        $unavailableNow = $facility['status'] === 'unavailable' && (
+            !$facility['unavailable_start_date'] || !$facility['unavailable_end_date'] ||
+            ($facility['unavailable_start_date'] <= $today && $facility['unavailable_end_date'] >= $today)
+        );
+        $effective = $facility['status'] === 'unavailable' && !$unavailableNow ? 'available' : $facility['status'];
+        return $effective === $status;
+    }));
+}
 
 require_once '../includes/sidebar.php';
 require_once '../includes/header.php';
@@ -37,7 +47,12 @@ require_once '../includes/header.php';
   <div class="card p-4 text-center text-muted">No facilities found.</div>
 <?php else: ?>
 <div class="row g-3">
-  <?php foreach ($facilities as $f): ?>
+  <?php foreach ($facilities as $f):
+    $isUnavailableNow = $f['status'] === 'unavailable' && (
+      !$f['unavailable_start_date'] || !$f['unavailable_end_date'] ||
+      ($f['unavailable_start_date'] <= $today && $f['unavailable_end_date'] >= $today)
+    );
+  ?>
   <div class="col-md-6 col-xl-4">
     <div class="card h-100 overflow-hidden">
       <div class="facility-cover">
@@ -46,7 +61,7 @@ require_once '../includes/header.php';
         <?php else: ?>
           <i class="bi <?= facility_icon($f) ?>" style="font-size:36px;color:var(--navy)"></i>
         <?php endif; ?>
-        <span class="position-absolute top-0 end-0 m-2"><?= badge($f['status']) ?></span>
+        <span class="position-absolute top-0 end-0 m-2"><?= badge($f['status'] === 'unavailable' ? ($isUnavailableNow ? 'unavailable' : 'available') : $f['status']) ?></span>
       </div>
       <div class="p-3 d-flex flex-column flex-grow-1">
         <div class="fw-bold mb-1"><?= e($f['name']) ?></div>
@@ -54,7 +69,7 @@ require_once '../includes/header.php';
         <div class="muted-sm mb-3" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><?= e((string)$f['description']) ?></div>
         <div class="mt-auto d-flex gap-2">
           <a class="btn btn-outline-navy btn-sm flex-fill" href="facility-details.php?id=<?= (int)$f['id'] ?>">View Details</a>
-          <?php if ($f['status'] === 'available'): ?>
+          <?php if ($f['status'] === 'available' || ($f['status'] === 'unavailable' && !$isUnavailableNow)): ?>
             <a class="btn btn-navy btn-sm flex-fill" href="reserve.php?facility_id=<?= (int)$f['id'] ?>">Reserve</a>
           <?php endif; ?>
         </div>
