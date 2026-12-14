@@ -71,6 +71,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Verify Claim</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/lost-found.php">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="claim_decide">
         <input type="hidden" name="claim_id" value="" id="decideId">
         <div class="modal-body">
