@@ -99,3 +99,106 @@ require_once '../includes/header.php';
         <div class="muted-sm" style="font-size:11px"><?= number_format($annViews) ?> total views</div></div></div>
   </div>
 
+  <div class="card activity-card mb-4">
+    <h6 class="sec-title mb-3"><i class="bi bi-activity"></i>Campus Activity</h6>
+    <?php if (!$grand): ?>
+      <div class="empty-state" style="padding:20px"><i class="bi bi-inbox"></i>
+        <div class="es-title">No activity in this date range</div>
+        <div class="es-sub">Try widening the date range and applying again.</div></div>
+    <?php else: ?>
+      <div class="act-bar">
+        <span style="width:<?= $seg($resTotal) ?>%;background:var(--navy)" title="Reservations"></span>
+        <span style="width:<?= $seg($lfTotal) ?>%;background:var(--warning)" title="Lost & Found"></span>
+        <span style="width:<?= $seg($clTotal) ?>%;background:var(--purple)" title="Claims"></span>
+        <span style="width:<?= $seg($annTotal) ?>%;background:#2B5FA3" title="Announcements"></span>
+      </div>
+      <div class="act-legend">
+        <span><span class="dot" style="background:var(--navy)"></span>Reservations <b><?= $resTotal ?></b></span>
+        <span><span class="dot" style="background:var(--warning)"></span>Lost &amp; Found <b><?= $lfTotal ?></b></span>
+        <span><span class="dot" style="background:var(--purple)"></span>Claims <b><?= $clTotal ?></b></span>
+        <span><span class="dot" style="background:#2B5FA3"></span>Announcements <b><?= $annTotal ?></b></span>
+      </div>
+    <?php endif; ?>
+  </div>
+
+  <div class="manage-card">
+    <div class="report-sec">
+      <button class="sec-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#secRes" aria-expanded="true">
+        <i class="bi bi-calendar-check"></i>Reservation Transactions
+        <span class="badge badge-soft soft-primary"><?= count($resRows) ?></span>
+        <i class="bi bi-chevron-down chev"></i>
+      </button>
+      <div class="collapse show" id="secRes">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>DATE FILED</th><th>REQUESTER</th><th>FACILITY</th><th>SCHEDULE</th><th>STATUS</th></tr></thead>
+          <tbody><?php if (!$resRows) echo '<tr><td colspan="5" class="text-center text-muted py-3">No records in this date range.</td></tr>';
+            foreach ($resRows as $r): ?>
+            <tr><td><?= fmt_date($r['created_at']) ?></td><td><?= e($r['requester']) ?></td><td><?= e($r['facility']) ?></td>
+              <td><?= fmt_date($r['res_date']) ?> · <?= fmt_time12($r['start_time']) ?>–<?= fmt_time12($r['end_time']) ?></td>
+              <td><?= badge($r['status']) ?></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="report-sec">
+      <button class="sec-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#secLF" aria-expanded="true">
+        <i class="bi bi-search"></i>Lost &amp; Found Transactions
+        <span class="badge badge-soft soft-warning"><?= count($lfRows) ?></span>
+        <i class="bi bi-chevron-down chev"></i>
+      </button>
+      <div class="collapse show" id="secLF">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>REPORTED</th><th>TYPE</th><th>ITEM</th><th>CATEGORY</th><th>LOCATION</th><th>STATUS</th></tr></thead>
+          <tbody><?php if (!$lfRows) echo '<tr><td colspan="6" class="text-center text-muted py-3">No records in this date range.</td></tr>';
+            foreach ($lfRows as $i): ?>
+            <tr><td><?= fmt_date($i['created_at']) ?></td>
+              <td><?= badge($i['report_type']) ?></td>
+              <td class="fw-semibold"><?= e($i['item_name']) ?></td><td><?= badge($i['category']) ?></td>
+              <td><?= e($i['location_found']) ?></td><td><?= badge($i['status']) ?></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="report-sec">
+      <button class="sec-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#secClaims" aria-expanded="false">
+        <i class="bi bi-hand-index-thumb"></i>Claim Requests
+        <span class="badge badge-soft soft-purple"><?= count($clRows) ?></span>
+        <i class="bi bi-chevron-down chev"></i>
+      </button>
+      <div class="collapse" id="secClaims">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>SUBMITTED</th><th>ITEM</th><th>CLAIMANT</th><th>PROOF</th><th>DECISION</th></tr></thead>
+          <tbody><?php if (!$clRows) echo '<tr><td colspan="5" class="text-center text-muted py-3">No records in this date range.</td></tr>';
+            foreach ($clRows as $c): ?>
+            <tr><td><?= fmt_date($c['created_at']) ?></td><td class="fw-semibold"><?= e($c['item_name']) ?></td>
+              <td><?= e($c['claimant']) ?></td>
+              <td><?= e(mb_substr($c['proof_details'], 0, 60)) ?></td>
+              <td><?= badge($c['status']) ?></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="report-sec">
+      <button class="sec-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#secAnn" aria-expanded="false">
+        <i class="bi bi-megaphone"></i>Announcements Posted
+        <span class="badge badge-soft soft-info"><?= count($annRows) ?></span>
+        <i class="bi bi-chevron-down chev"></i>
+      </button>
+      <div class="collapse" id="secAnn">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>DATE POSTED</th><th>TITLE</th><th>CATEGORY</th><th>VIEWS</th><th>STATUS</th></tr></thead>
+          <tbody><?php if (!$annRows) echo '<tr><td colspan="5" class="text-center text-muted py-3">No records in this date range.</td></tr>';
+            foreach ($annRows as $a): ?>
+            <tr><td><?= fmt_date($a['created_at']) ?></td><td class="fw-semibold"><?= e($a['title']) ?></td><td><?= badge($a['category']) ?></td>
+              <td><?= (int)$a['views'] ?></td><td><?= badge($a['status']) ?></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>
