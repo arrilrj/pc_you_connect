@@ -1,6 +1,7 @@
 <?php
 require_once '../includes/admin_auth.php';
  $u = require_admin();
+ auto_complete_past_reservations();
  $page_title = 'Reservations';
  $q = get_str('q');
  $status = in_array(get_str('status'), ['pending', 'approved', 'rejected', 'cancelled', 'completed'], true) ? get_str('status') : '';
@@ -66,12 +67,14 @@ require_once '../includes/header.php';
                 <form method="post" action="../actions/reservation.php" class="d-inline"
                   data-confirm="Mark reservation #<?= (int)$r['id'] ?> as completed?" data-confirm-title="Mark as completed?"
                   data-confirm-ok="Mark Completed" data-confirm-variant="primary">
+                  <?= csrf_field() ?>
                   <input type="hidden" name="action" value="complete"><input type="hidden" name="reservation_id" value="<?= $r['id'] ?>">
                   <button class="act-quiet" style="color:var(--success)" title="Mark Completed"><i class="bi bi-check2-all"></i></button>
                 </form>
                 <form method="post" action="../actions/reservation.php" class="d-inline"
                   data-confirm="Cancel reservation #<?= (int)$r['id'] ?> for '<?= e($r['facility']) ?>'? The requester will be notified."
                   data-confirm-ok="Cancel Reservation">
+                  <?= csrf_field() ?>
                   <input type="hidden" name="action" value="cancel"><input type="hidden" name="reservation_id" value="<?= $r['id'] ?>">
                   <button class="act-quiet danger" title="Cancel"><i class="bi bi-x-lg"></i></button>
                 </form>
@@ -91,6 +94,7 @@ require_once '../includes/header.php';
     <div class="modal-content">
       <div class="modal-header"><h6 class="modal-title">Review Reservation</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <form method="post" action="../actions/reservation.php">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="decide">
         <input type="hidden" name="reservation_id" value="" id="decideId">
         <div class="modal-body">
