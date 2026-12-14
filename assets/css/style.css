@@ -2379,3 +2379,189 @@ body.auth-page::before {
   background: #fff;
 }
 
+@media (max-width: 1199.98px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+  body.sidebar-open .app-sidebar {
+    transform: none;
+  }
+  body.sidebar-open .sidebar-backdrop {
+    display: block;
+  }
+  .main-area {
+    margin-left: 0;
+  }
+  .app-navbar {
+    padding: 12px 14px 4px;
+  }
+  .page-content {
+    padding: 8px 14px 20px;
+  }
+  .sum-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .feed-layout {
+    grid-template-columns: 1fr;
+  }
+  .sticky-col {
+    position: static;
+  }
+}
+@media (max-width: 767.98px) {
+  .page-toolbar {
+    align-items: stretch;
+  }
+  .toolbar-sep {
+    display: none;
+  }
+  .page-toolbar .ms-auto {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+  .page-toolbar .ms-auto .btn {
+    flex: 1;
+  }
+}
+@media (max-width: 575.98px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .kpi-card {
+    padding: 12px 14px;
+  }
+  .nav-search {
+    max-width: none !important;
+  }
+  .stat-num {
+    font-size: 24px;
+  }
+  .page-title {
+    font-size: 22px;
+  }
+  .cal-day {
+    min-height: 38px;
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+  .cal-day .cal-count {
+    display: none;
+  }
+  .detail-hero {
+    height: 180px;
+  }
+  .facility-cover {
+    height: 130px;
+  }
+  .login-modal {
+    margin: 0.5rem;
+  }
+  .login-modal .modal-body {
+    padding: 26px 22px 30px;
+  }
+  .modal-title-xl {
+    font-size: 20px;
+  }
+  .post-head {
+    padding: 12px 14px 8px;
+  }
+  .post-body {
+    padding: 0 14px 10px;
+  }
+  .post-foot {
+    padding: 9px 14px;
+  }
+  .post-foot .ms-auto {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+  .btn-close.m-4 {
+    margin: 0.75rem !important;
+  }
+}
+
+@media print {
+  .app-sidebar,
+  .app-navbar,
+  .no-print,
+  .sidebar-backdrop,
+  .btn,
+  .form-control,
+  .form-select,
+  .pg,
+  .card-foot,
+  .page-toolbar,
+  .filter-chips,
+  .sum-row,
+  .activity-card {
+    display: none !important;
+  }
+  .main-area {
+    margin: 0;
+  }
+  body {
+    background: #fff;
+  }
+  .card,
+  .manage-card {
+    border: 1px solid #ccc;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .collapse:not(.show) {
+    display: block !important;
+  }
+}
+@media (max-width: 575.98px) {
+  .auth-header {
+    padding: 10px 16px;
+  }
+  .auth-header .fs-4 {
+    font-size: 16px !important;
+  }
+  .auth-hero {
+    padding: 40px 16px;
+  }
+  .hero-features {
+    gap: 14px;
+  }
+  .hero-features li {
+    font-size: 15px;
+    gap: 12px;
+  }
+  .hero-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 17px;
+  }
+  .hero-sub {
+    margin-bottom: 26px;
+  }
+}
+body.sb-collapsed .app-sidebar {
+  width: 80px;
+}
+body.sb-collapsed .main-area {
+  margin-left: 80px;
+}
+body.sb-collapsed #sbCollapse {
+  position: static;
+  align-self: center;
+  margin: 14px auto 4px;
+  transform: rotate(180deg);
+}
+body.sb-collapsed .sidebar-brand {
+  padding: 6px 8px 16px;
+  justify-content: center;
+}
+body.sb-collapsed .sidebar-label {
+  display: block;
+  font-size: 0;
+  height: 1px;
+  background: var(--border);
