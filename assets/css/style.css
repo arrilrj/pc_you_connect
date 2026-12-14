@@ -282,6 +282,7 @@ body.sb-collapsed .main-area {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
   flex: none;
 }
 .avatar.lg {
@@ -289,6 +290,11 @@ body.sb-collapsed .main-area {
   height: 64px;
   font-size: 20px;
   border-radius: 50%;
+}
+.avatar > svg {
+  display: block;
+  width: 32px;
+  height: 32px;
 }
 .nav-user .avatar {
   border-radius: 10px;
@@ -1013,6 +1019,9 @@ body.sb-collapsed .main-area {
   border-radius: 20px;
   box-shadow: 0 24px 64px rgba(13, 31, 60, 0.35);
 }
+.login-modal .btn-close {
+  z-index: 1;
+}
 .login-modal .modal-body {
   padding: 34px 42px 38px;
 }
@@ -1078,7 +1087,6 @@ body.sb-collapsed .main-area {
   border-radius: 7px;
 }
 .eye-btn:hover {
-  transform: scale(1.12);
   color: var(--navy);
 }
 
@@ -1181,7 +1189,7 @@ body.auth-page::before {
 .form-check.form-switch {
   margin: 0;
 }
-.form-check-input {
+.form-check.form-switch .form-check-input {
   width: 2.6em;
   height: 1.4em;
   cursor: pointer;
@@ -1878,6 +1886,22 @@ body.auth-page::before {
 .cal-day.pending .cal-count {
   color: #9a6b1d;
 }
+.cal-day.unavailable {
+  background: #e5e7eb;
+  border-color: #c7cbd1;
+  color: #5f6670;
+}
+.cal-day.unavailable .cal-count {
+  color: #5f6670;
+}
+.cal-day.unavailable:hover {
+  border-color: #8a9099;
+}
+.cal-day:disabled {
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
 .cal-day.past {
   opacity: 0.45;
   pointer-events: none;
@@ -1892,6 +1916,15 @@ body.auth-page::before {
 }
 .cal-day.selected .cal-count {
   color: #fff;
+}
+.cal-day.unavailable.selected {
+  background: #d4d7dc;
+  border-color: #8a9099;
+  color: #4f5660;
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.cal-day.unavailable.selected .cal-count {
+  color: #4f5660;
 }
 .cal-legend {
   display: flex;
@@ -1914,6 +1947,9 @@ body.auth-page::before {
 .cal-dot.pending {
   background: #e9a23b;
 }
+.cal-dot.unavailable {
+  background: #9aa0a8;
+}
 .cal-dot.free {
   background: #22a06b;
 }
@@ -1922,6 +1958,14 @@ body.auth-page::before {
   text-align: center;
   padding: 20px;
   color: var(--muted);
+}
+.calendar-unavailable {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid #c7cbd1;
+  border-radius: 8px;
+  background: #e5e7eb;
+  color: #555d66;
 }
 
 .pc-toast-wrap {
