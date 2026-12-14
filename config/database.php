@@ -19,8 +19,23 @@ class Database {
                     PDO::ATTR_EMULATE_PREPARES   => false,
                 ]
             );
+            self::ensureFacilityUnavailabilityColumns();
         }
         return self::$pdo;
+    }
+
+    private static function ensureFacilityUnavailabilityColumns(): void {
+        $columns = [
+            'unavailable_reason' => 'TEXT DEFAULT NULL',
+            'unavailable_start_date' => 'DATE DEFAULT NULL',
+            'unavailable_end_date' => 'DATE DEFAULT NULL',
+        ];
+        foreach ($columns as $name => $definition) {
+            $st = self::$pdo->query("SHOW COLUMNS FROM facilities LIKE " . self::$pdo->quote($name));
+            if (!$st->fetch()) {
+                self::$pdo->exec("ALTER TABLE facilities ADD COLUMN `$name` $definition");
+            }
+        }
     }
 }
 function db(): PDO { return Database::conn(); }
