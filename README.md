@@ -8,3 +8,9 @@ A web-based campus system for facility reservations, lost and found items and an
 - Announcements and notifications
 - Separate admin and user dashboards
 - Reports and CSV export
+
+## Setup
+1. Import database/pc_you_connect.sql into MySQL.
+2. Check the connection settings in config/database.php.
+3. Run setup.php once to create demo accounts, then delete it.
+4. Open index.php in your local PHP server.
