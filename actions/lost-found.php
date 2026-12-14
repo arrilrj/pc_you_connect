@@ -10,14 +10,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('../index.php');
 if ($action === 'add') {
     $user = require_login();
     $name = post('item_name'); $loc = post('location_found'); $date = post('date_found');
-    $type = post('report_type') === 'lost' ? 'lost' : 'found';
+    $type = post('report_type');
     $isAdmin = ($user['role'] ?? '') === 'admin';
-    if ($name === '' || $loc === '' || !$date) { flash_set('Item name, location, and date are required.', 'danger'); redirect($isAdmin ? $back : '../user/add-lost-found.php?type=' . $type); }
+    if (!in_array($type, ['found', 'lost'], true)) { flash_set('Please select a valid report type.', 'danger'); redirect($isAdmin ? $back : '../user/lost-found.php'); }
+    $category = post('category', 'other');
+    $foundStatus = post('status', 'unclaimed');
+    if ($name === '' || $loc === '' || !valid_date($date)) { flash_set('Item name, location, and a valid date are required.', 'danger'); redirect($isAdmin ? $back : '../user/add-lost-found.php?type=' . $type); }
+    if (!valid_enum($category, LF_CATEGORIES)) { flash_set('Please select a valid item category.', 'danger'); redirect($isAdmin ? $back : '../user/add-lost-found.php?type=' . $type); }
+    if ($isAdmin && $type === 'found' && !valid_enum($foundStatus, LF_FOUND_STATUSES)) { flash_set('Please select a valid status for a found item.', 'danger'); redirect($back); }
 
     $img = upload_image($_FILES['image'] ?? null);
-    $status = $type === 'lost' ? 'searching' : ($isAdmin ? (post('status', 'unclaimed') ?: 'unclaimed') : 'unclaimed');
+    $status = $type === 'lost' ? 'searching' : ($isAdmin ? $foundStatus : 'unclaimed');
     db()->prepare('INSERT INTO lost_found_items (reporter_id,report_type,item_name,category,description,location_found,date_found,status,image) VALUES (?,?,?,?,?,?,?,?,?)')
-       ->execute([$user['id'], $type, $name, post('category', 'other'), post('description') ?: null, $loc, $date, $status, $img]);
+       ->execute([$user['id'], $type, $name, $category, post('description') ?: null, $loc, $date, $status, $img]);
     notify_admins('lost_found',
         $type === 'lost' ? 'New Lost Report' : 'New Found Item',
         $user['name'] . ' reported ' . ($type === 'lost' ? 'LOSING' : 'FINDING') . ' "' . $name . '" (' . $loc . ').', '../admin/lost-found.php');
@@ -32,14 +37,23 @@ if ($action === 'update') {
     $id = (int)post('id');
     $st = db()->prepare('SELECT * FROM lost_found_items WHERE id=?'); $st->execute([$id]); $item = $st->fetch();
     if (!$item) { flash_set('Item not found.', 'danger'); redirect($back); }
+    $name = post('item_name');
+    $location = post('location_found');
+    $category = post('category', 'other');
+    $date = post('date_found');
+    $newStatus = post('status');
+    $allowedStatuses = $item['report_type'] === 'lost' ? LF_LOST_STATUSES : LF_FOUND_STATUSES;
+    if ($name === '' || $location === '') { flash_set('Item name and location are required.', 'danger'); redirect($back); }
+    if (!valid_enum($category, LF_CATEGORIES)) { flash_set('Please select a valid item category.', 'danger'); redirect($back); }
+    if (!valid_enum($newStatus, $allowedStatuses)) { flash_set('Please select a valid status for this report type.', 'danger'); redirect($back); }
+    if (!valid_date($date)) { flash_set('Please provide a valid date.', 'danger'); redirect($back); }
     $img = upload_image($_FILES['image'] ?? null, $item['image']);
-    $newStatus = post('status', 'unclaimed');
     db()->prepare('UPDATE lost_found_items SET item_name=?, category=?, description=?, location_found=?, date_found=?, status=?, claimed_by=?, image=? WHERE id=?')
-       ->execute([post('item_name'), post('category', 'other'), post('description') ?: null, post('location_found'),
-                  post('date_found'), $newStatus, post('claimed_by') ?: null, $img, $id]);
+       ->execute([$name, $category, post('description') ?: null, $location,
+                  $date, $newStatus, post('claimed_by') ?: null, $img, $id]);
     if ($newStatus !== $item['status'] && $item['reporter_id']) {
         notify((int)$item['reporter_id'], 'lost_found', 'Item Update',
-            '"' . $item['item_name'] . '" status changed to ' . strtoupper(str_replace('_', ' ', $newStatus)) . '.', $isAdm ? $back : '../user/lost-found.php');
+            '"' . $item['item_name'] . '" status changed to ' . strtoupper(str_replace('_', ' ', $newStatus)) . '.', '../user/lost-found.php');
     }
     log_activity((int)$u['id'], 'lf_update', '#' . $id . ' ' . post('item_name'));
     flash_set('Item updated successfully.');
@@ -96,13 +110,17 @@ if ($action === 'claim') {
 if ($action === 'claim_decide') {
     require_admin();
     $cid = (int)post('claim_id');
-    $decision = post('decision') === 'approve' ? 'approved' : 'rejected';
+    $decisionValue = post('decision');
+    if (!in_array($decisionValue, ['approve', 'reject'], true)) { flash_set('Please select a valid claim decision.', 'danger'); redirect('../admin/claims.php'); }
+    $decision = $decisionValue === 'approve' ? 'approved' : 'rejected';
     $remarks = post('remarks');
     $st = db()->prepare('SELECT c.*, i.item_name, i.id AS item_id, CONCAT(u.first_name," ",u.last_name) claimant
                          FROM claim_requests c JOIN lost_found_items i ON i.id=c.item_id JOIN users u ON u.id=c.user_id WHERE c.id=?');
     $st->execute([$cid]); $c = $st->fetch();
     if (!$c) { flash_set('Claim not found.', 'danger'); redirect('../admin/claims.php'); }
     if ($c['status'] !== 'pending') { flash_set('This claim was already decided.', 'warning'); redirect('../admin/claims.php'); }
+    if ($decision === 'rejected' && $remarks === '') { flash_set('A reason is required to reject this claim.', 'danger'); redirect('../admin/claims.php'); }
+    if (mb_strlen($remarks) > 255) { flash_set('Remarks must be 255 characters or fewer.', 'danger'); redirect('../admin/claims.php'); }
 
     db()->prepare('UPDATE claim_requests SET status=?, admin_remarks=?, decided_by=?, decided_at=NOW() WHERE id=?')
        ->execute([$decision, $remarks !== '' ? $remarks : null, $u['id'], $cid]);
@@ -110,9 +128,15 @@ if ($action === 'claim_decide') {
     if ($decision === 'approved') {
         db()->prepare('UPDATE lost_found_items SET status=?, claimed_by=? WHERE id=?')
            ->execute(['claimed', $c['claimant'], (int)$c['item_id']]);
-        // auto-reject other pending claims for the same item
+        $otherClaims = db()->prepare('SELECT id, user_id FROM claim_requests WHERE item_id=? AND status=? AND id<>?');
+        $otherClaims->execute([(int)$c['item_id'], 'pending', $cid]);
+        $otherClaimants = $otherClaims->fetchAll();
         db()->prepare("UPDATE claim_requests SET status=?, admin_remarks=?, decided_by=?, decided_at=NOW() WHERE item_id=? AND status=? AND id<>?")
            ->execute(['rejected', 'Item has already been claimed.', $u['id'], (int)$c['item_id'], 'pending', $cid]);
+        foreach ($otherClaimants as $other) {
+            notify((int)$other['user_id'], 'lost_found', 'Claim Not Approved',
+                '"' . $c['item_name'] . '" was already claimed by another requester.', '../user/lost-found.php?view=claims');
+        }
         notify((int)$c['user_id'], 'lost_found', 'Claim Approved',
             'Your claim for "' . $c['item_name'] . '" was approved. Please claim the item at the admin office.' .
             ($remarks !== '' ? ' Remarks: ' . $remarks : ''), '../user/lost-found.php?view=claims');
