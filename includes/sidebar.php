@@ -5,11 +5,11 @@
  $cur = basename($_SERVER['PHP_SELF']);
 function snav(string $file, string $cur): string { return $file === $cur ? ' active' : ''; }
  $pendingClaims = $sbAdmin ? (int)db_scalar("SELECT COUNT(*) FROM claim_requests WHERE status='pending'") : 0;
- $seal = file_exists(__DIR__ . '/../assets/images/seal.png');
+ $seal = file_exists(__DIR__ . '/../assets/images/seal.jpg');
 ?>
 <aside class="app-sidebar" id="appSidebar">
   <div class="sidebar-brand">
-    <?php if ($seal): ?><img src="<?= $base ?>/assets/images/seal.png" class="seal-img" alt="PCU Seal">
+    <?php if ($seal): ?><img src="<?= $base ?>/assets/images/seal.jpg" class="seal-img" alt="PCU Seal">
     <?php else: ?><span class="brand-logo">PCU</span><?php endif; ?>
     <div class="brand-text">
       <div class="brand-name">PC-YOU! Connect</div>
