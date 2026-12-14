@@ -65,6 +65,7 @@ require_once '../includes/header.php';
       <h6 class="card-title mb-1">Notification Preferences</h6>
       <p class="muted-sm mb-2">Choose what you get notified about.</p>
       <form method="post">
+        <?= csrf_field() ?>
         <input type="hidden" name="form" value="prefs">
 
         <div class="set-row">
@@ -110,7 +111,11 @@ require_once '../includes/header.php';
   <div class="col-lg-5 d-flex flex-column gap-3">
     <div class="card p-4">
       <div class="d-flex align-items-center gap-3 mb-3">
-        <span class="avatar lg"><?= e(initials($me['first_name'], $me['last_name'])) ?></span>
+        <span class="avatar lg">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="#fff" aria-hidden="true" focusable="false">
+            <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.32 0-8 1.67-8 5v1h16v-1c0-3.33-4.68-5-8-5Z"/>
+          </svg>
+        </span>
         <div>
           <div class="fw-bold"><?= e($me['first_name'] . ' ' . $me['last_name']) ?></div>
           <span class="badge badge-soft soft-primary">Administrator</span>
@@ -123,7 +128,7 @@ require_once '../includes/header.php';
       <a class="btn btn-outline-navy w-100 mt-3" href="profile.php"><i class="bi bi-shield-lock me-1"></i>Change Password</a>
     </div>
 
-    <div class="card p-4">
+    <div class="card p-4" id="activity">
       <h6 class="card-title mb-2">Recent Activity</h6>
       <?php if (!$acts): ?>
         <div class="muted-sm">No activity yet.</div>
