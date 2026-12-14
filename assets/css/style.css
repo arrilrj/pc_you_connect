@@ -476,3 +476,222 @@ body.sb-collapsed .main-area {
   color: var(--purple);
 }
 
+.badge-soft {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  padding: 0.45em 0.8em;
+  border-radius: 6px;
+}
+.soft-success {
+  background: #e6f6ef;
+  color: #17784f;
+}
+.soft-warning {
+  background: #fcf3e3;
+  color: #9a6b1d;
+}
+.soft-danger {
+  background: #fbeae9;
+  color: #b03a36;
+}
+.soft-info {
+  background: #e8f1fb;
+  color: #2b5fa3;
+}
+.soft-primary {
+  background: #e8edf7;
+  color: var(--navy);
+}
+.soft-secondary {
+  background: #f1f2f4;
+  color: #4b5563;
+}
+.soft-purple {
+  background: #f0ecfa;
+  color: #5a3fbb;
+}
+
+.btn {
+  height: 38px;
+  min-height: 0;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.btn-sm {
+  height: 31px;
+  min-height: 0;
+  padding: 0 12px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  gap: 6px;
+}
+.btn i {
+  font-size: 15px;
+}
+.btn-sm i {
+  font-size: 13px;
+}
+.btn,
+.btn-sm-icon,
+.act-icon,
+.pg-btn,
+.filter-tab,
+.sidebar-link,
+.quick-action,
+.btn-icon,
+.eye-btn {
+  transition: all 0.18s ease;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(13, 31, 60, 0.16);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 2px 6px rgba(13, 31, 60, 0.14);
+}
+.btn.btn-icon:hover {
+  transform: scale(1.08);
+  box-shadow: none;
+}
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+  outline: 3px solid rgba(20, 43, 82, 0.18);
+  outline-offset: 2px;
+}
+.btn-navy {
+  background: var(--navy);
+  border: 1px solid var(--navy);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-navy:hover,
+.btn-navy:focus {
+  background: var(--navy-dark);
+  border-color: var(--navy-dark);
+  color: #fff;
+}
+.btn-outline-navy {
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  font-weight: 600;
+  background: #fff;
+}
+.btn-outline-navy:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.btn-ghost {
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+.btn-ghost:hover {
+  background: #f5f7fb;
+  border-color: #c9cfd8;
+  color: var(--navy);
+}
+.btn-danger-pc {
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-danger-pc:hover {
+  background: #b93e3a;
+  border-color: #b93e3a;
+  color: #fff;
+}
+.btn-pill {
+  border-radius: 999px;
+}
+.btn-sm-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.btn-sm-icon:hover {
+  transform: translateY(-2px);
+  border-color: var(--navy);
+  color: var(--navy);
+  background: #f8fafd;
+  box-shadow: 0 4px 10px rgba(13, 31, 60, 0.12);
+}
+.btn-sm-icon:active {
+  transform: scale(0.94);
+}
+.btn-sm-icon.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: #fdf4f4;
+}
+
+.act-icon {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 15px;
+  color: #2b5fa3;
+  vertical-align: middle;
+}
+.act-icon.edit {
+  color: #e9a23b;
+}
+.act-icon.del {
+  color: #d9534f;
+}
+.act-icon.dark {
+  color: var(--text);
+}
+.act-icon:hover {
+  transform: scale(1.22);
+  opacity: 1;
+}
+.act-quiet {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: none;
+  color: #9ca3af;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  padding: 0;
+  vertical-align: middle;
+}
+.act-quiet:hover {
+  background: #f3f6fb;
+  color: var(--navy);
+}
+.act-quiet.danger:hover {
+  background: #fdf1f0;
+  color: var(--danger);
+}
+
