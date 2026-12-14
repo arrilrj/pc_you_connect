@@ -1,7 +1,9 @@
 <?php
  $navUser  = current_user();
  $navAdmin = ($navUser['role'] ?? '') === 'admin';
- $notifLink = 'notifications.php';
+ $notifLink = $navAdmin ? null : 'notifications.php';
+ $currentBack = safe_back(($navAdmin ? '../admin/' : '../user/') . basename($_SERVER['PHP_SELF']) .
+    (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : ''), '../' . ($navAdmin ? 'admin' : 'user') . '/dashboard.php');
  $unread = unread_count((int)$navUser['id']);
  $st = db()->prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 5');
  $st->execute([(int)$navUser['id']]);
@@ -40,22 +42,27 @@
           <strong class="small">Notifications</strong>
           <form method="post" action="<?= $base ?>/actions/notifications.php" class="m-0">
             <input type="hidden" name="action" value="read_all">
+            <?= csrf_field() ?>
+            <input type="hidden" name="back" value="<?= e($currentBack) ?>">
             <button class="btn btn-link btn-sm p-0 text-decoration-none small">Mark all as read</button>
           </form>
         </div>
         <?php if (!$notifs): ?>
           <div class="empty-sm" style="padding:22px"><i class="bi bi-bell"></i>No notifications yet.</div>
         <?php else: foreach ($notifs as $n): ?>
-          <a class="notif-item <?= $n['is_read'] ? '' : 'unread' ?>" href="<?= $notifLink ?>">
+          <?php $itemLink = safe_notification_link($n['link'] ?? null, $navAdmin); ?>
+          <?php if ($itemLink): ?><a class="notif-item <?= $n['is_read'] ? '' : 'unread' ?>" href="<?= e($itemLink) ?>" data-notification-read="<?= (int)$n['id'] ?>">
+          <?php else: ?><div class="notif-item <?= $n['is_read'] ? '' : 'unread' ?>">
+          <?php endif; ?>
             <span class="item-thumb sm"><i class="bi <?= $nicon[$n['type']] ?? 'bi-bell' ?>"></i></span>
             <span class="flex-grow-1 overflow-hidden">
               <span class="d-block fw-semibold text-truncate"><?= e($n['title']) ?></span>
               <span class="d-block text-muted small text-truncate"><?= e($n['message']) ?></span>
               <span class="d-block text-muted" style="font-size:11px"><?= time_ago($n['created_at']) ?></span>
             </span>
-          </a>
+          <?php if ($itemLink): ?></a><?php else: ?></div><?php endif; ?>
         <?php endforeach; endif; ?>
-        <a href="<?= $notifLink ?>" class="d-block text-center small py-2 link-more fw-semibold">View all notifications</a>
+        <?php if ($notifLink): ?><a href="<?= $notifLink ?>" class="d-block text-center small py-2 link-more fw-semibold">View all notifications</a><?php endif; ?>
       </div>
     </div>
 
