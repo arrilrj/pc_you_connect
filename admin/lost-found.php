@@ -105,3 +105,107 @@ require_once '../includes/header.php';
       </div>
     </div>
 
+    <div class="manage-tabs">
+      <div class="text-tabs">
+        <?= $mkTab('', 'All Items') . $mkTab('unclaimed', 'Unclaimed') . $mkTab('claimed', 'Claimed') . $mkTab('turned_in', 'Turned In') . $mkTab('lost', 'Lost Reports (' . $cnt['lost'] . ')') ?>
+      </div>
+    </div>
+
+    <?php if (!$items): ?>
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <div class="es-title">No items found</div>
+        <div class="es-sub">Try adjusting your filters or search terms.</div>
+        <a class="btn btn-outline-navy btn-sm" href="lost-found.php"><i class="bi bi-arrow-counterclockwise"></i>Reset Filters</a>
+      </div>
+    <?php else: ?>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>#</th><th>ITEM</th><th>CATEGORY</th><th>LOCATION FOUND</th><th>DATE REPORTED</th><th>STATUS</th><th class="text-end">ACTIONS</th>
+          </tr></thead>
+          <tbody>
+          <?php $n = $offset; foreach ($items as $i): $n++; ?>
+            <tr>
+              <td class="text-muted"><?= $n ?></td>
+              <td><div class="item-cell">
+                <?php if ($i['image']): ?><img class="item-img" src="../assets/uploads/<?= e($i['image']) ?>" alt="">
+                <?php else: ?><span class="item-thumb <?= lf_tint($i['category']) ?>"><i class="bi <?= lf_icon($i['category'], $i['item_name']) ?>"></i></span><?php endif; ?>
+                <span><span class="fw-semibold d-block"><?= e($i['item_name']) ?></span>
+                <?php if ($i['report_type'] === 'lost'): ?><span class="mini-badge">LOST REPORT</span><?php endif; ?></span>
+              </div></td>
+              <td><?= badge($i['category']) ?></td>
+              <td><?= e($i['location_found']) ?></td>
+              <td class="text-nowrap"><?= time_ago($i['created_at']) ?></td>
+              <td><?= badge($i['status']) ?></td>
+              <td class="text-nowrap text-end">
+                <button class="act-quiet" data-view-item data-name="<?= e($i['item_name']) ?>" data-cat="<?= e($i['category']) ?>"
+                  data-desc="<?= e((string)$i['description']) ?>" data-loc="<?= e($i['location_found']) ?>"
+                  data-date="<?= e($i['date_found']) ?>" data-status="<?= e($i['status']) ?>" data-type="<?= e($i['report_type']) ?>"
+                  data-claimed="<?= e((string)$i['claimed_by']) ?>" data-bs-toggle="modal" data-bs-target="#viewItemModal" title="View">
+                  <i class="bi bi-eye"></i></button>
+                <button class="act-quiet" data-edit-item data-id="<?= $i['id'] ?>" data-name="<?= e($i['item_name']) ?>"
+                  data-cat="<?= e($i['category']) ?>" data-desc="<?= e((string)$i['description']) ?>"
+                  data-loc="<?= e($i['location_found']) ?>" data-date="<?= e($i['date_found']) ?>"
+                  data-status="<?= e($i['status']) ?>" data-claimed="<?= e((string)$i['claimed_by']) ?>"
+                  data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit"><i class="bi bi-pencil"></i></button>
+                <form method="post" action="../actions/lost-found.php" class="d-inline"
+                  data-confirm="Delete '<?= e($i['item_name']) ?>'? This action cannot be undone."
+                  data-confirm-ok="Delete Item">
+                  <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $i['id'] ?>">
+                  <button class="act-quiet danger" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-foot">
+        <span class="muted-sm">Showing <?= $total ? ($offset + 1) . '–' . min($offset + $perpage, $total) : 0 ?> of <?= $total ?> items</span>
+        <div class="pg">
+          <a class="pg-btn <?= $page <= 1 ? 'disabled' : '' ?>" href="<?= $pgUrl(max(1, $page - 1)) ?>">Prev</a>
+          <?php for ($n = 1; $n <= $pages; $n++): ?>
+            <a class="pg-btn <?= $n === $page ? 'active' : '' ?>" href="<?= $pgUrl($n) ?>"><?= $n ?></a>
+          <?php endfor; ?>
+          <a class="pg-btn <?= $page >= $pages ? 'disabled' : '' ?>" href="<?= $pgUrl(min($pages, $page + 1)) ?>">Next</a>
+        </div>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div class="modal fade" id="addItemModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">Add Item</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="add">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Report Type</label>
+              <select class="form-select" name="report_type"><option value="found">Found item</option><option value="lost">Lost report</option></select></div>
+            <div class="col-md-6"><label class="form-label">Status <span class="muted-sm fw-normal">(found items only)</span></label>
+              <select class="form-select" name="status"><option value="unclaimed">Unclaimed</option><option value="claimed">Claimed</option><option value="turned_in">Turned In</option></select></div>
+            <div class="col-md-6"><label class="form-label">Item Name *</label><input class="form-control" name="item_name" required></div>
+            <div class="col-md-6"><label class="form-label">Category</label>
+              <select class="form-select" name="category">
+                <?php foreach (['electronics' => 'Electronics', 'id_card' => 'ID / Cards', 'accessories' => 'Accessories', 'bags' => 'Bags', 'keys' => 'Keys', 'clothing' => 'Clothing', 'documents' => 'Documents', 'books' => 'Books', 'other' => 'Other'] as $k => $v): ?>
+                  <option value="<?= $k ?>"><?= $v ?></option>
+                <?php endforeach; ?>
+              </select></div>
+            <div class="col-md-6"><label class="form-label">Location *</label><input class="form-control" name="location_found" required></div>
+            <div class="col-md-3"><label class="form-label">Date *</label><input type="date" class="form-control" name="date_found" value="<?= date('Y-m-d') ?>" required></div>
+            <div class="col-md-3"><label class="form-label">Photo</label><input type="file" class="form-control" name="image" accept=".jpg,.jpeg,.png,.webp,.gif"></div>
+            <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="3"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-navy px-4">Add Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
