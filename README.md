@@ -28,3 +28,6 @@ MIT
 - CSRF protection on all forms and requests
 - Login throttling and secure remember-me tokens
 - Input validation on reports, exports and user accounts
+
+## Facility Availability
+Admins can mark a facility unavailable with a reason and date range. Reservations are blocked during that period.
