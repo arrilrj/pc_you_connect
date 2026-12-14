@@ -1,10 +1,57 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 
+const LF_CATEGORIES = ['electronics', 'id_card', 'accessories', 'bags', 'keys', 'documents', 'clothing', 'books', 'other'];
+const LF_FOUND_STATUSES = ['unclaimed', 'claimed', 'turned_in'];
+const LF_LOST_STATUSES = ['searching', 'reunited'];
+const USER_ROLES = ['student', 'faculty', 'staff', 'admin'];
+const USER_STATUSES = ['active', 'inactive'];
+const ANNOUNCEMENT_STATUSES = ['published', 'archived'];
+const RESERVATION_MIN_LEAD_DAYS = 3;
+
 function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function redirect(string $url): void { header('Location: ' . $url); exit; }
 function post(string $k, $d = '') { return trim($_POST[$k] ?? $d); }
 function get_str(string $k, $d = '') { return trim($_GET[$k] ?? $d); }
+function reservation_min_date(): string {
+    return date('Y-m-d', strtotime('+' . RESERVATION_MIN_LEAD_DAYS . ' days'));
+}
+
+function valid_enum(string $value, array $allowed): bool { return in_array($value, $allowed, true); }
+function valid_date(string $value): bool {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) return false;
+    [$year, $month, $day] = array_map('intval', explode('-', $value));
+    $date = DateTime::createFromFormat('!Y-m-d', $value);
+    return checkdate($month, $day, $year) && $date !== false && $date->format('Y-m-d') === $value;
+}
+function valid_time(string $value): bool {
+    if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $value)) return false;
+    $format = strlen($value) === 5 ? '!H:i' : '!H:i:s';
+    $time = DateTime::createFromFormat($format, $value);
+    return $time !== false && $time->format(strlen($value) === 5 ? 'H:i' : 'H:i:s') === $value;
+}
+function safe_back(?string $candidate, string $fallback): string {
+    if ($candidate === null || $candidate === '' || str_contains($candidate, '//') ||
+        str_contains($candidate, '\\') || str_contains($candidate, ':') ||
+        preg_match('/[\x00-\x1F\x7F]/', $candidate) || str_starts_with($candidate, '/')) return $fallback;
+    return preg_match('/^(?:\.\.\/)?[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.php(?:\?[A-Za-z0-9_.~%=&-]*)?$/', $candidate)
+        ? $candidate : $fallback;
+}
+function csrf_token(): string {
+    if (empty($_SESSION['csrf']) || !is_string($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf'];
+}
+function csrf_field(): string { return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">'; }
+function csrf_verify(): bool {
+    $submitted = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    return is_string($submitted) && isset($_SESSION['csrf']) && hash_equals((string)$_SESSION['csrf'], $submitted);
+}
+function safe_notification_link(?string $link, bool $admin): ?string {
+    $prefix = $admin ? '../admin/' : '../user/';
+    if (!$link || !str_starts_with($link, $prefix) || str_contains($link, '//') ||
+        str_contains($link, ':') || str_contains($link, '\\') || preg_match('/[\x00-\x1F\x7F]/', $link)) return null;
+    return preg_match('/^\.\.\/(?:admin|user)\/[A-Za-z0-9_-]+\.php(?:\?[A-Za-z0-9_.~%=&-]*)?$/', $link) ? $link : null;
+}
 
 function flash_set(string $msg, string $type = 'success'): void { $_SESSION['flash'][] = ['msg' => $msg, 'type' => $type]; }
 function flash_get(): array { $f = $_SESSION['flash'] ?? []; unset($_SESSION['flash']); return $f; }
@@ -26,7 +73,7 @@ function initials(string $f, string $l): string { return strtoupper(mb_substr($f
 
 function badge(string $s): string {
     static $map = [
-        'available'=>['soft-success','AVAILABLE'],'maintenance'=>['soft-warning','MAINTENANCE'],'unavailable'=>['soft-danger','UNAVAILABLE'],
+        'available'=>['soft-success','AVAILABLE'],'maintenance'=>['soft-warning','MAINTENANCE'],'unavailable'=>['soft-secondary','UNAVAILABLE'],
         'pending'=>['soft-warning','PENDING'],'approved'=>['soft-success','APPROVED'],'rejected'=>['soft-danger','REJECTED'],
         'cancelled'=>['soft-secondary','CANCELLED'],'completed'=>['soft-info','COMPLETED'],'upcoming'=>['soft-primary','UPCOMING'],
         'unclaimed'=>['soft-warning','UNCLAIMED'],'claimed'=>['soft-success','CLAIMED'],'turned_in'=>['soft-purple','TURNED IN'],
@@ -108,6 +155,29 @@ function notify_admins(string $type, string $title, string $msg, ?string $link =
 }
 function unread_count(int $uid): int {
     return (int)db_scalar('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0', [$uid]);
+}
+
+function auto_complete_past_reservations(): void {
+    static $ran = false;
+    if ($ran) return;
+    $ran = true;
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $rows = $pdo->query("SELECT id FROM facility_reservations
+            WHERE status='approved' AND TIMESTAMP(res_date, end_time) < NOW() FOR UPDATE")->fetchAll();
+        if ($rows) {
+            $ids = array_map(static fn($row) => (int)$row['id'], $rows);
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $pdo->prepare("UPDATE facility_reservations SET status='completed' WHERE id IN ($placeholders)")->execute($ids);
+            $history = $pdo->prepare("INSERT INTO reservation_status_history (reservation_id,status,remarks,changed_by) VALUES (?,'completed','Automatically completed after end time',NULL)");
+            foreach ($ids as $id) $history->execute([$id]);
+        }
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
 }
 
 function week_delta(string $table, string $col = 'created_at'): string {
