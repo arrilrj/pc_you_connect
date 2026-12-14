@@ -21,6 +21,7 @@ require_once '../includes/header.php';
       </div>
 
       <form method="post" action="../actions/lost-found.php" enctype="multipart/form-data" id="lfForm">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="add">
         <input type="hidden" name="report_type" id="reportType" value="<?= e($type) ?>">
         <div class="row g-3">
