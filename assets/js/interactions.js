@@ -114,3 +114,126 @@
     return filled || checked;
   }
 
+  document.addEventListener('submit', ev => {
+    const f = ev.target;
+    if (f.closest('.modal')) f.dataset.pcSubmitted = '1';
+    if (f.dataset.pcBusy) { ev.preventDefault(); return; }
+    if (f.dataset.confirm && !f.dataset.pcConfirmed) {
+      ev.preventDefault(); ev.stopPropagation();
+      const msg = f.dataset.confirm;
+      const nm = (msg.match(/'([^']+)'/) || [])[1] || f.dataset.confirmName || '';
+      const variant = f.dataset.confirmVariant || 'danger';
+      confirmModal({
+        title: f.dataset.confirmTitle || (nm ? `Delete "${nm}"?` : 'Are you sure?'),
+        message: msg,
+        confirmText: f.dataset.confirmOk || (variant === 'danger' ? 'Yes, Delete' : 'Confirm'),
+        cancelText: 'Cancel',
+        variant,
+        icon: variant === 'danger' ? 'bi-trash3' : 'bi-exclamation-lg'
+      }).then(({ ok }) => {
+        if (ok) {
+          f.dataset.pcConfirmed = '1';
+          busy(f.querySelector('button[type="submit"]'));
+          if (f.requestSubmit) f.requestSubmit(); else f.submit();
+        }
+      });
+      return;
+    }
+    busy(ev.submitter || f.querySelector('button[type="submit"]:focus') || f.querySelector('button[type="submit"]'));
+  }, true);
+
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-require-reason]');
+    if (b) {
+      const t = document.querySelector(b.dataset.requireReason);
+      if (t && !t.value.trim()) {
+        ev.preventDefault(); ev.stopPropagation();
+        t.classList.add('is-invalid'); t.focus();
+        toast('A reason is required to reject this request.', 'warning', 'Missing reason');
+      }
+    }
+    const a = ev.target.closest('a[href*="logout"]');
+    if (a) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      confirmModal({
+        title: 'Sign out?',
+        message: 'Are you sure you want to sign out of your account?',
+        confirmText: 'Sign Out', cancelText: 'Cancel',
+        variant: 'danger', icon: 'bi-box-arrow-right'
+      }).then(({ ok }) => { if (ok) { toast('Signing you out…', 'info'); window.location.href = a.href; } });
+    }
+  }, true);
+
+  document.addEventListener('show.bs.modal', ev => {
+    const f = ev.target.querySelector('form');
+    if (f) { f.dataset.pcDirty = ''; f.dataset.pcSubmitted = ''; }
+  });
+  document.addEventListener('input', ev => {
+    const m = ev.target.closest('.modal form');
+    if (m) m.dataset.pcDirty = '1';
+    if (ev.target.classList) ev.target.classList.remove('is-invalid');
+  });
+  document.addEventListener('hide.bs.modal', async ev => {
+    const m = ev.target;
+    if (!m || m.classList.contains('pc-confirm')) return;
+    if (m.hasAttribute('data-pc-force-close')) return;
+    const f = m.querySelector ? m.querySelector('form') : null;
+    if (!f || f.dataset.pcSubmitted === '1' || f.dataset.pcDirty !== '1' || !formHasContent(f)) return;
+    ev.preventDefault();
+    const { ok } = await confirmModal({
+      title: 'Discard unsaved changes?',
+      message: "You have changes that haven't been saved. Are you sure you want to leave?",
+      confirmText: 'Discard Changes', cancelText: 'Keep Editing',
+      variant: 'danger', icon: 'bi-exclamation-triangle'
+    });
+    if (ok) { f.dataset.pcDirty = ''; f.reset(); pcHardClose(m); }
+  });
+
+  document.addEventListener('invalid', ev => {
+    ev.target.classList.add('is-invalid');
+    ev.target.addEventListener('input', () => ev.target.classList.remove('is-invalid'), { once: true });
+  }, true);
+
+  document.addEventListener('change', ev => {
+    const inp = ev.target;
+    if (inp.type !== 'file' || !inp.accept || !inp.accept.includes('image')) return;
+    const old = inp.parentElement.querySelector('.pc-upload-preview');
+    if (old) old.remove();
+    const file = inp.files && inp.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const w = document.createElement('div');
+    w.className = 'pc-upload-preview';
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.alt = 'Preview';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pc-upload-remove';
+    btn.innerHTML = '<i class="bi bi-x"></i>Remove image';
+    btn.addEventListener('click', () => { inp.value = ''; w.remove(); });
+    w.append(img, btn);
+    inp.after(w);
+  });
+
+  function initSidebar() {
+    const b = document.getElementById('sbCollapse');
+    if (!b) return;
+    const apply = c => {
+      document.body.classList.toggle('sb-collapsed', c);
+      $$('#appSidebar .sidebar-link, #appSidebar .sidebar-footer .sidebar-link').forEach(a => {
+        a.title = c ? a.textContent.trim() : '';
+        if (c) a.setAttribute('aria-label', a.textContent.trim()); else a.removeAttribute('aria-label');
+      });
+      b.title = c ? 'Expand sidebar' : 'Collapse sidebar';
+      localStorage.setItem('pc_sb', c ? '1' : '0');
+    };
+    b.addEventListener('click', () => apply(!document.body.classList.contains('sb-collapsed')));
+    apply(localStorage.getItem('pc_sb') === '1');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $$('.pc-flash').forEach(el => toast(el.textContent.trim(), el.dataset.type || 'success'));
+    initSidebar();
+  });
+})();
