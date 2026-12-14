@@ -11,11 +11,28 @@
     const t = document.createElement('div');
     t.className = 'pc-toast ' + type;
     const ic = { success: 'bi-check-circle-fill', danger: 'bi-x-circle-fill', warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' }[type] || 'bi-bell-fill';
-    t.innerHTML = `<i class="bi ${ic}"></i><div class="flex-grow-1">${title ? `<div class="pc-toast-title">${title}</div>` : ''}<div>${msg}</div></div><button class="pc-toast-x" aria-label="Close"><i class="bi bi-x-lg"></i></button>`;
+    const icon = document.createElement('i');
+    icon.className = `bi ${ic}`;
+    const content = document.createElement('div');
+    content.className = 'flex-grow-1';
+    if (title) {
+      const heading = document.createElement('div');
+      heading.className = 'pc-toast-title';
+      heading.textContent = title;
+      content.appendChild(heading);
+    }
+    const message = document.createElement('div');
+    message.textContent = msg;
+    content.appendChild(message);
+    const close = document.createElement('button');
+    close.className = 'pc-toast-x';
+    close.setAttribute('aria-label', 'Close');
+    close.innerHTML = '<i class="bi bi-x-lg"></i>';
+    t.append(icon, content, close);
     toastWrap().appendChild(t);
     requestAnimationFrame(() => t.classList.add('show'));
     const kill = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 250); };
-    t.querySelector('.pc-toast-x').addEventListener('click', kill);
+    close.addEventListener('click', kill);
     setTimeout(kill, 4200);
   }
   window.pcToast = toast;
@@ -70,7 +87,20 @@
       el.querySelector('.pc-confirm-title').textContent = o.title;
       el.querySelector('.pc-confirm-msg').textContent = o.message || '';
       const dt = el.querySelector('.pc-confirm-details');
-      if (o.details && o.details.length) { dt.classList.remove('d-none'); dt.innerHTML = o.details.map(d => `<div class="pc-detail"><span>${d.label}</span><b>${d.value}</b></div>`).join(''); }
+      if (o.details && o.details.length) {
+        dt.classList.remove('d-none');
+        dt.replaceChildren();
+        o.details.forEach(d => {
+          const row = document.createElement('div');
+          row.className = 'pc-detail';
+          const label = document.createElement('span');
+          label.textContent = d.label;
+          const value = document.createElement('b');
+          value.textContent = d.value;
+          row.append(label, value);
+          dt.appendChild(row);
+        });
+      }
       else dt.classList.add('d-none');
       const rw = el.querySelector('.pc-confirm-reason');
       if (o.requireReason) { rw.classList.remove('d-none'); rw.querySelector('textarea').value = ''; rw.querySelector('.pc-reason-err').style.display = 'none'; }
@@ -98,6 +128,15 @@
 
   function busy(btn) {
     if (!btn || btn.dataset.pcBusy) return btn;
+    if (btn.name && !btn.dataset.pcSubmitterPreserved) {
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = btn.name;
+      hidden.value = btn.value;
+      hidden.dataset.pcSubmitter = '1';
+      btn.form.appendChild(hidden);
+      btn.dataset.pcSubmitterPreserved = '1';
+    }
     btn.dataset.pcBusy = '1';
     btn.dataset.pcHtml = btn.innerHTML;
     btn.disabled = true;
@@ -116,6 +155,13 @@
 
   document.addEventListener('submit', ev => {
     const f = ev.target;
+    if (f.method.toLowerCase() === 'post' && !f.querySelector('input[name="csrf_token"]') && window.CSRF_TOKEN) {
+      const token = document.createElement('input');
+      token.type = 'hidden';
+      token.name = 'csrf_token';
+      token.value = window.CSRF_TOKEN;
+      f.appendChild(token);
+    }
     if (f.closest('.modal')) f.dataset.pcSubmitted = '1';
     if (f.dataset.pcBusy) { ev.preventDefault(); return; }
     if (f.dataset.confirm && !f.dataset.pcConfirmed) {
@@ -133,16 +179,33 @@
       }).then(({ ok }) => {
         if (ok) {
           f.dataset.pcConfirmed = '1';
-          busy(f.querySelector('button[type="submit"]'));
+          busy(ev.submitter || f.querySelector('button:not([type="button"]):not([type="reset"])'));
           if (f.requestSubmit) f.requestSubmit(); else f.submit();
         }
       });
       return;
     }
-    busy(ev.submitter || f.querySelector('button[type="submit"]:focus') || f.querySelector('button[type="submit"]'));
+    busy(ev.submitter || f.querySelector('button:not([type="button"]):not([type="reset"]):focus') ||
+      f.querySelector('button:not([type="button"]):not([type="reset"])'));
   }, true);
 
   document.addEventListener('click', ev => {
+    const notification = ev.target.closest('a[data-notification-read]');
+    if (notification) {
+      ev.preventDefault();
+      const section = window.location.pathname.includes('/admin/') ? 'admin' : 'user';
+      const page = window.location.pathname.split('/').pop();
+      const back = `../${section}/${page}${window.location.search}`;
+      fetch(`${window.BASE_URL}/actions/notifications.php`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRF-Token': window.CSRF_TOKEN
+        },
+        body: new URLSearchParams({ action: 'read', id: notification.dataset.notificationRead, back })
+      }).finally(() => { window.location.href = notification.href; });
+      return;
+    }
     const b = ev.target.closest('[data-require-reason]');
     if (b) {
       const t = document.querySelector(b.dataset.requireReason);
