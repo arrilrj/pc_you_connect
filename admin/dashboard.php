@@ -1,12 +1,20 @@
 <?php
 require_once '../includes/admin_auth.php';
  $u = require_admin();
+ auto_complete_past_reservations();
  $page_title = 'Admin Dashboard';
  $hour = (int)date('G');
  $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
- $statFacAvail = (int)db_scalar("SELECT COUNT(*) FROM facilities WHERE status='available'");
+ $statFacAvail = (int)db_scalar("SELECT COUNT(*) FROM facilities
+    WHERE status='available' OR (status='unavailable' AND unavailable_start_date IS NOT NULL
+      AND unavailable_end_date IS NOT NULL AND
+      (unavailable_start_date>CURDATE() OR unavailable_end_date<CURDATE()))");
  $statFacTotal = (int)db_scalar('SELECT COUNT(*) FROM facilities');
+ $facClosures = db()->query("SELECT id, name, unavailable_reason, unavailable_start_date, unavailable_end_date
+    FROM facilities WHERE status='unavailable' AND
+      (unavailable_start_date IS NULL OR unavailable_end_date IS NULL OR unavailable_end_date>=CURDATE())
+    ORDER BY unavailable_start_date, name")->fetchAll();
  $pendRes      = (int)db_scalar("SELECT COUNT(*) FROM facility_reservations WHERE status='pending'");
  $pendClm      = (int)db_scalar("SELECT COUNT(*) FROM claim_requests WHERE status='pending'");
  $lostOpen     = (int)db_scalar("SELECT COUNT(*) FROM lost_found_items WHERE report_type='lost' AND status='searching'");
@@ -105,6 +113,28 @@ require_once '../includes/header.php';
       <div><div class="kpi-num"><?= $pendClm ?></div><div class="kpi-label">Pending Claims</div></div>
     </div>
   </div>
+
+  <?php if ($facClosures): ?>
+  <div class="card mb-3">
+    <div class="sec-head">
+      <h6 class="sec-title"><i class="bi bi-slash-circle"></i>Facility Unavailability</h6>
+      <a class="btn btn-ghost btn-sm" href="facilities.php">Manage Facilities</a>
+    </div>
+    <div class="list-body">
+      <?php foreach ($facClosures as $closure): ?>
+        <div class="d-flex align-items-center gap-3 row-sep">
+          <span class="item-thumb"><i class="bi bi-building"></i></span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold"><?= e($closure['name']) ?></div>
+            <div class="muted-sm"><?= e($closure['unavailable_reason']) ?></div>
+            <div class="muted-sm"><?= $closure['unavailable_start_date'] && $closure['unavailable_end_date'] ? fmt_date($closure['unavailable_start_date']) . ' – ' . fmt_date($closure['unavailable_end_date']) : 'No date range set — facility remains unavailable' ?></div>
+          </div>
+          <?= badge('unavailable') ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <div class="row g-3 mb-3">
     <div class="col-lg-6">
