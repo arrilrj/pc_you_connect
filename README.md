@@ -20,3 +20,6 @@ PHP, MySQL, Bootstrap, HTML, CSS and JavaScript.
 
 ## Author
 Arril Ricajane O. Carlos
+
+## License
+MIT
