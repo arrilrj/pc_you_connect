@@ -124,3 +124,23 @@ INSERT INTO `announcements` (`id`, `author_id`, `author_label`, `title`, `conten
 
 -- --------------------------------------------------------
 
+--
+-- Table structure for table `claim_requests`
+--
+
+CREATE TABLE `claim_requests` (
+  `id` int(11) NOT NULL,
+  `item_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `proof_details` text NOT NULL,
+  `claimant_contact` varchar(80) DEFAULT NULL,
+  `attachments` text DEFAULT NULL,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `admin_remarks` varchar(255) DEFAULT NULL,
+  `decided_by` int(11) DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
