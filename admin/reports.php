@@ -1,11 +1,15 @@
 <?php
 require_once '../includes/admin_auth.php';
  $u = require_admin();
+ auto_complete_past_reservations();
  $page_title = 'Reports';
 
- $from = get_str('from', date('Y-m-01'));
- $to   = get_str('to', date('Y-m-d'));
-if (!strtotime($from) || !strtotime($to)) { $from = date('Y-m-01'); $to = date('Y-m-d'); }
+ $from = $_GET['from'] ?? date('Y-m-01');
+ $to   = $_GET['to'] ?? date('Y-m-d');
+if (!is_string($from) || !is_string($to) || !valid_date($from) || !valid_date($to) || $from > $to) {
+    $from = date('Y-m-01');
+    $to = date('Y-m-d');
+}
  $mk = fn(string $col) => "$col >= ? AND $col < DATE_ADD(?, INTERVAL 1 DAY)";
  $rp = [$from, $to];
 
