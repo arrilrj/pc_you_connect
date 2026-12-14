@@ -1,12 +1,16 @@
 <?php
 require_once '../includes/auth.php';
  $u = require_login();
+ auto_complete_past_reservations();
  $hour = (int)date('G');
  $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
  $page_title = 'Dashboard';
 
 // ---- Accurate live statistics ----
- $statFac        = (int)db_scalar("SELECT COUNT(*) FROM facilities WHERE status='available'");
+ $statFac        = (int)db_scalar("SELECT COUNT(*) FROM facilities
+    WHERE status='available' OR (status='unavailable' AND unavailable_start_date IS NOT NULL
+      AND unavailable_end_date IS NOT NULL AND
+      (unavailable_start_date>CURDATE() OR unavailable_end_date<CURDATE()))");
  $statRes        = (int)db_scalar("SELECT COUNT(*) FROM facility_reservations WHERE user_id=? AND status IN ('pending','approved') AND CONCAT(res_date,' ',end_time) >= NOW()", [$u['id']]);
  $statUncl       = (int)db_scalar("SELECT COUNT(*) FROM lost_found_items WHERE report_type='found' AND status='unclaimed'");
  $statMyPending  = (int)db_scalar("SELECT COUNT(*) FROM claim_requests WHERE user_id=? AND status='pending'", [$u['id']]);
