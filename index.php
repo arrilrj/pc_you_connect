@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/auth.php';
 if (is_logged_in()) redirect(is_admin() ? 'admin/dashboard.php' : 'user/dashboard.php');
  $flash = flash_get();
  $seal  = file_exists(__DIR__ . '/assets/images/seal.png');
+ $initialMode = in_array($_GET['mode'] ?? '', ['student', 'admin'], true) ? $_GET['mode'] : 'student';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +14,7 @@ if (is_logged_in()) redirect(is_admin() ? 'admin/dashboard.php' : 'user/dashboar
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="assets/css/style.css" rel="stylesheet">
+<link href="assets/css/style.css?v=5" rel="stylesheet">
 </head>
 <body class="auth-page">
 
@@ -50,16 +51,17 @@ if (is_logged_in()) redirect(is_admin() ? 'admin/dashboard.php' : 'user/dashboar
           <div class="alert alert-<?= e($f['type']) ?> py-2 small"><?= e($f['msg']) ?></div>
         <?php endforeach; ?>
 
-        <h4 class="modal-title-xl mb-4" id="loginTitle">Student Log in</h4>
+        <h4 class="modal-title-xl mb-4" id="loginTitle">Regular User Log in</h4>
         <form method="post" action="actions/login.php">
+        <?= csrf_field() ?>
           <input type="hidden" name="role" id="loginRole" value="student">
 
           <div class="mb-3">
-            <label class="form-label" id="loginIdLabel" for="identifier">Student Number</label>
+            <label class="form-label" id="loginIdLabel" for="identifier">User ID</label>
             <div class="input-icon">
               <i class="bi bi-person"></i>
               <input type="text" class="form-control" id="identifier" name="identifier"
-                     placeholder="Enter your Student Number" autocomplete="username" required>
+                     placeholder="Enter your User ID" autocomplete="username" required>
             </div>
           </div>
 
@@ -98,10 +100,10 @@ if (is_logged_in()) redirect(is_admin() ? 'admin/dashboard.php' : 'user/dashboar
 <script src="assets/js/interactions.js?v=2"></script>
 <script>
 const MODES = {
-  student: { title: 'Student Log in', label: 'Student Number', ph: 'Enter your Student Number', link: 'Log in as Admin' },
-  admin:   { title: 'Admin Log in',   label: 'User ID',        ph: 'Enter your User ID',        link: 'Log in as Student' }
+  student: { title: 'Regular User Log in', label: 'User ID', ph: 'Enter your User ID', link: 'Log in as Admin' },
+  admin:   { title: 'Admin Log in',        label: 'User ID', ph: 'Enter your User ID', link: 'Log in as Regular User' }
 };
-let mode = 'student';
+let mode = <?= json_encode($initialMode, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const $ = s => document.querySelector(s);
 function applyMode() {
   const m = MODES[mode];
@@ -111,6 +113,7 @@ function applyMode() {
   $('#loginRole').value = mode;
   $('#loginModeLink').textContent = m.link;
 }
+applyMode();
  $('#loginModeLink').addEventListener('click', e => {
   e.preventDefault();
   mode = mode === 'student' ? 'admin' : 'student';
